@@ -1,54 +1,32 @@
-import { useState, useEffect, useCallback } from "react";
-import { Clock, ChevronRight, CheckCircle2 } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
-// Mock Exam Data
-const mockExam = {
-  id: 1,
-  title: "Midterm Examination",
-  durationMinutes: 90,
+const examData = {
+  title: "Midterm Examination - Advanced Mathematics",
+  duration: 90,
   questions: [
     {
       id: 1,
-      text: "What is the derivative of f(x) = x²?",
+      text: "What is the derivative of f(x) = x² + 3x + 2?",
       options: [
-        { id: "a", text: "x" },
-        { id: "b", text: "2x" },
-        { id: "c", text: "2" },
-        { id: "d", text: "x²" },
+        { id: "a", text: "2x + 3" },
+        { id: "b", text: "x² + 3" },
+        { id: "c", text: "2x + 2" },
+        { id: "d", text: "x + 3" },
       ],
     },
     {
       id: 2,
       text: "Which of the following is a prime number?",
       options: [
-        { id: "a", text: "4" },
-        { id: "b", text: "9" },
-        { id: "c", text: "11" },
-        { id: "d", text: "15" },
-      ],
-    },
-    {
-      id: 3,
-      text: "Solve for x: 2x + 5 = 15",
-      options: [
-        { id: "a", text: "5" },
-        { id: "b", text: "10" },
-        { id: "c", text: "2.5" },
-        { id: "d", text: "7.5" },
-      ],
-    },
-    {
-      id: 4,
-      text: "What is the value of π (pi) to two decimal places?",
-      options: [
-        { id: "a", text: "3.12" },
-        { id: "b", text: "3.14" },
-        { id: "c", text: "3.16" },
-        { id: "d", text: "3.18" },
+        { id: "a", text: "15" },
+        { id: "b", text: "17" },
+        { id: "c", text: "21" },
+        { id: "d", text: "25" },
       ],
     },
   ],
@@ -59,32 +37,18 @@ interface ExamTakingScreenProps {
 }
 
 export function ExamTakingScreen({ onFinish }: ExamTakingScreenProps) {
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<
     Record<number, string>
   >({});
-  const [timeLeft, setTimeLeft] = useState(mockExam.durationMinutes * 60);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [timeRemaining, setTimeRemaining] = useState(examData.duration * 60);
 
-  const currentQuestion = mockExam.questions[currentQuestionIndex];
-  const progress =
-    ((currentQuestionIndex + 1) / mockExam.questions.length) * 100;
-
-  const handleFinish = useCallback(() => {
-    setIsSubmitting(true);
-    // Simulate API call
-    setTimeout(() => {
-      onFinish();
-    }, 1500);
-  }, [onFinish]);
-
-  // Timer effect
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
+      setTimeRemaining((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          handleFinish();
+          onFinish();
           return 0;
         }
         return prev - 1;
@@ -92,148 +56,154 @@ export function ExamTakingScreen({ onFinish }: ExamTakingScreenProps) {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [handleFinish]);
+  }, [onFinish]);
 
   const formatTime = (seconds: number) => {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    return `${h > 0 ? `${h}:` : ""}${m.toString().padStart(2, "0")}:${s
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, "0")}:${secs
       .toString()
       .padStart(2, "0")}`;
   };
 
-  const handleOptionSelect = (optionId: string) => {
+  const handleSelectAnswer = (answerId: string) => {
     setSelectedAnswers((prev) => ({
       ...prev,
-      [currentQuestion.id]: optionId,
+      [currentQuestion]: answerId,
     }));
   };
 
   const handleNext = () => {
-    if (currentQuestionIndex < mockExam.questions.length - 1) {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    } else {
-      handleFinish();
+    if (currentQuestion < examData.questions.length - 1) {
+      setCurrentQuestion((prev) => prev + 1);
     }
   };
 
-  if (isSubmitting) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 space-y-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-        <h2 className="text-xl font-semibold">Submitting your exam...</h2>
-        <p className="text-muted-foreground">
-          Please wait while we save your answers.
-        </p>
-      </div>
-    );
-  }
+  const handlePrevious = () => {
+    if (currentQuestion > 0) {
+      setCurrentQuestion((prev) => prev - 1);
+    }
+  };
+
+  const question = examData.questions[currentQuestion];
+  const progress = ((currentQuestion + 1) / examData.questions.length) * 100;
+  const isLastQuestion = currentQuestion === examData.questions.length - 1;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header - Fixed */}
-      <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b shadow-sm">
-        <div className="container max-w-3xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <h1 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                {mockExam.title}
+      <header className="sticky top-0 z-10 bg-card border-b shadow-sm">
+        <div className="container mx-auto p-4 max-w-full md:max-w-4xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex-1">
+              <h1 className="text-lg md:text-xl font-bold tracking-tight line-clamp-1">
+                {examData.title}
               </h1>
-              <div className="flex items-center gap-2 text-xl font-bold font-mono text-primary">
-                <Clock className="h-5 w-5" />
-                {formatTime(timeLeft)}
-              </div>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">
+                Question {currentQuestion + 1} of {examData.questions.length}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-destructive ml-2"
+              onClick={onFinish}
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex-1">
+              <Progress value={progress} className="h-2" />
             </div>
             <Badge
-              variant={timeLeft < 300 ? "destructive" : "outline"}
-              className="animate-pulse"
+              variant={timeRemaining < 300 ? "destructive" : "secondary"}
+              className="font-mono text-sm px-3 py-1"
             >
-              {timeLeft < 300 ? "Ending Soon" : "In Progress"}
+              {formatTime(timeRemaining)}
             </Badge>
-          </div>
-
-          {/* Progress Bar */}
-          <div className="mt-4 space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>
-                Question {currentQuestionIndex + 1} of{" "}
-                {mockExam.questions.length}
-              </span>
-              <span>{Math.round(progress)}% completed</span>
-            </div>
-            <Progress value={progress} className="h-2" />
           </div>
         </div>
       </header>
 
-      {/* Main Content - Scrollable */}
-      <main className="flex-1 container max-w-3xl mx-auto p-4 pb-24">
-        <Card className="border-none shadow-none bg-transparent">
-          <CardHeader className="px-0 pt-4">
-            <h2 className="text-xl sm:text-2xl font-semibold leading-relaxed">
-              {currentQuestion.text}
-            </h2>
-          </CardHeader>
-          <CardContent className="px-0 space-y-3">
-            {currentQuestion.options.map((option) => {
-              const isSelected =
-                selectedAnswers[currentQuestion.id] === option.id;
-              return (
-                <Button
-                  key={option.id}
-                  variant={isSelected ? "default" : "outline"}
-                  className={`w-full justify-start h-auto py-4 px-5 text-left text-base whitespace-normal transition-all ${
-                    isSelected
-                      ? "border-primary ring-2 ring-primary/20"
-                      : "hover:border-primary/50 hover:bg-accent"
-                  }`}
-                  onClick={() => handleOptionSelect(option.id)}
-                >
-                  <div
-                    className={`flex items-center justify-center w-8 h-8 rounded-full border mr-4 shrink-0 ${
+      <main className="flex-1 container mx-auto p-4 md:p-6 max-w-full md:max-w-4xl">
+        <Card className="p-6 md:p-8 mb-6">
+          <div className="space-y-6">
+            <div>
+              <Badge variant="outline" className="mb-4">
+                Question {currentQuestion + 1}
+              </Badge>
+              <h2 className="text-xl md:text-2xl font-semibold leading-relaxed">
+                {question.text}
+              </h2>
+            </div>
+            <div className="space-y-3 mt-8">
+              {question.options.map((option) => {
+                const isSelected =
+                  selectedAnswers[currentQuestion] === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    onClick={() => handleSelectAnswer(option.id)}
+                    className={`w-full p-4 md:p-6 text-left rounded-lg border-2 transition-all duration-200 ${
                       isSelected
-                        ? "bg-background text-primary border-background font-bold"
-                        : "border-muted-foreground/30 text-muted-foreground"
+                        ? "border-primary bg-primary/10 shadow-md"
+                        : "border-border hover:border-primary/50 hover:bg-muted/50"
                     }`}
                   >
-                    {option.id.toUpperCase()}
-                  </div>
-                  <span className={isSelected ? "font-medium" : ""}>
-                    {option.text}
-                  </span>
-                  {isSelected && <CheckCircle2 className="ml-auto h-5 w-5" />}
-                </Button>
-              );
-            })}
-          </CardContent>
+                    <div className="flex items-start gap-4">
+                      <div
+                        className={`shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full border-2 flex items-center justify-center font-semibold ${
+                          isSelected
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-muted-foreground/30 bg-background"
+                        }`}
+                      >
+                        {option.id.toUpperCase()}
+                      </div>
+                      <span className="text-base md:text-lg flex-1 pt-1">
+                        {option.text}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </Card>
-      </main>
 
-      {/* Footer - Fixed */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-background border-t p-4">
-        <div className="container max-w-3xl mx-auto flex justify-between items-center gap-4">
+        <div className="flex gap-3 justify-between sticky bottom-4">
           <Button
-            variant="ghost"
-            disabled={currentQuestionIndex === 0}
-            onClick={() => setCurrentQuestionIndex((prev) => prev - 1)}
+            variant="outline"
+            size="lg"
+            onClick={handlePrevious}
+            disabled={currentQuestion === 0}
+            className="flex-1 md:flex-none"
           >
+            <ChevronLeft className="mr-2 h-4 w-4" />
             Previous
           </Button>
-
-          <Button
-            className="w-full sm:w-auto min-w-[140px]"
-            size="lg"
-            onClick={handleNext}
-            disabled={!selectedAnswers[currentQuestion.id]}
-          >
-            {currentQuestionIndex === mockExam.questions.length - 1
-              ? "Submit Exam"
-              : "Next Question"}
-            <ChevronRight className="ml-2 h-4 w-4" />
-          </Button>
+          {isLastQuestion ? (
+            <Button
+              size="lg"
+              onClick={onFinish}
+              disabled={!selectedAnswers[currentQuestion]}
+              className="flex-1 md:flex-none md:min-w-50"
+            >
+              Submit Exam
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              onClick={handleNext}
+              disabled={!selectedAnswers[currentQuestion]}
+              className="flex-1 md:flex-none"
+            >
+              Next
+              <ChevronRight className="ml-2 h-4 w-4" />
+            </Button>
+          )}
         </div>
-      </footer>
+      </main>
     </div>
   );
 }
