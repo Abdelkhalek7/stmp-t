@@ -9,7 +9,11 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => void;
+  login: (
+    email: string,
+    password: string,
+    role?: "student" | "teacher" | "admin"
+  ) => void;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -19,12 +23,21 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
-  const login = (email: string, _password: string) => {
-    // Fake login - just set a default student user
+  const login = (
+    email: string,
+    _password: string,
+    role: "student" | "teacher" | "admin" = "student"
+  ) => {
+    // Fake login - set user based on role
+    const names = {
+      student: "Alex Johnson",
+      teacher: "Dr. Sarah Mitchell",
+      admin: "System Administrator",
+    };
     setUser({
-      name: "Alex Johnson",
+      name: names[role],
       email: email,
-      role: "student",
+      role: role,
     });
   };
 

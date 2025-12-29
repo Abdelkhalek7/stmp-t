@@ -1,0 +1,170 @@
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { ExamResult, ExamResultDocument } from './schemas/exam-result.schema';
+import { Exam, ExamDocument, ExamStatus } from '../exams/schemas/exam.schema';
+import { StartExamDto, SubmitExamDto } from './dto/exam-result.dto';
+
+@Injectable()
+export class ExamResultsService {
+  constructor(
+    @InjectModel(ExamResult.name)
+    private examResultModel: Model<ExamResultDocument>,
+    @InjectModel(Exam.name) private examModel: Model<ExamDocument>,
+  ) {}
+
+  async startExam(
+    startExamDto: StartExamDto,
+    studentId: string,
+  ): Promise<ExamResultDocument> {
+    const exam = await this.examModel.findById(startExamDto.examId).exec();
+    if (!exam) {
+      throw new NotFoundException('Exam not found');
+    }
+
+    const now = new Date();
+    if (exam.status !== ExamStatus.ACTIVE) {
+      throw new BadRequestException('Exam is not active');
+    }
+    if (now < exam.startDate || now > exam.endDate) {
+      throw new BadRequestException('Exam is not available at this time');
+    }
+
+    // Check if student already started this exam
+    const existingResult = await this.examResultModel
+      .findOne({
+        exam: startExamDto.examId,
+        student: studentId,
+      })
+      .exec();
+
+    if (existingResult) {
+      if (existingResult.isSubmitted) {
+        throw new ConflictException('You have already completed this exam');
+      }
+      return existingResult;
+    }
+
+    const result = new this.examResultModel({
+      exam: startExamDto.examId,
+      student: studentId,
+      course: exam.course,
+      totalPoints: exam.totalPoints,
+      startedAt: new Date(),
+    });
+    return result.save();
+  }
+
+  async submitExam(
+    submitExamDto: SubmitExamDto,
+    studentId: string,
+  ): Promise<ExamResultDocument> {
+    const exam = await this.examModel.findById(submitExamDto.examId).exec();
+    if (!exam) {
+      throw new NotFoundException('Exam not found');
+    }
+
+    const result = await this.examResultModel
+      .findOne({
+        exam: submitExamDto.examId,
+        student: studentId,
+      })
+      .exec();
+
+    if (!result) {
+      throw new NotFoundException(
+        'Exam session not found. Please start the exam first.',
+      );
+    }
+
+    if (result.isSubmitted) {
+      throw new ConflictException('Exam has already been submitted');
+    }
+
+    // Grade the answers
+    let score = 0;
+    const gradedAnswers = submitExamDto.answers.map((answer) => {
+      const question = exam.questions[answer.questionIndex];
+      if (!question) {
+        return {
+          questionIndex: answer.questionIndex,
+          selectedAnswer: answer.selectedAnswer,
+          isCorrect: false,
+          pointsEarned: 0,
+        };
+      }
+
+      const isCorrect = question.correctAnswer === answer.selectedAnswer;
+      const pointsEarned = isCorrect ? question.points : 0;
+      score += pointsEarned;
+
+      return {
+        questionIndex: answer.questionIndex,
+        selectedAnswer: answer.selectedAnswer,
+        isCorrect,
+        pointsEarned,
+      };
+    });
+
+    result.answers = gradedAnswers;
+    result.score = score;
+    result.percentage =
+      exam.totalPoints > 0 ? Math.round((score / exam.totalPoints) * 100) : 0;
+    result.submittedAt = new Date();
+    result.isSubmitted = true;
+
+    return result.save();
+  }
+
+  async findByStudent(studentId: string): Promise<ExamResultDocument[]> {
+    return this.examResultModel
+      .find({ student: studentId, isSubmitted: true })
+      .populate('exam', 'title type duration')
+      .populate('course', 'name')
+      .sort({ submittedAt: -1 })
+      .exec();
+  }
+
+  async findByExam(examId: string): Promise<ExamResultDocument[]> {
+    return this.examResultModel
+      .find({ exam: examId, isSubmitted: true })
+      .populate('student', 'name email')
+      .sort({ score: -1 })
+      .exec();
+  }
+
+  async findOne(id: string, studentId?: string): Promise<ExamResultDocument> {
+    const query: any = { _id: id };
+    if (studentId) {
+      query.student = studentId;
+    }
+
+    const result = await this.examResultModel
+      .findOne(query)
+      .populate('exam', 'title type duration questions')
+      .populate('course', 'name')
+      .populate('student', 'name email')
+      .exec();
+
+    if (!result) {
+      throw new NotFoundException('Exam result not found');
+    }
+    return result;
+  }
+
+  async getStudentCourseResults(
+    studentId: string,
+    courseId: string,
+  ): Promise<ExamResultDocument[]> {
+    return this.examResultModel
+      .find({ student: studentId, course: courseId, isSubmitted: true })
+      .populate('exam', 'title type duration')
+      .sort({ submittedAt: -1 })
+      .exec();
+  }
+}

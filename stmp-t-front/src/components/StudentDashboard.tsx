@@ -64,28 +64,34 @@ const lastExams = [
 
 interface StudentDashboardProps {
   onStartExam: () => void;
+  onViewResult: () => void;
 }
 
-export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
+export function StudentDashboard({
+  onStartExam,
+  onViewResult,
+}: StudentDashboardProps) {
   const { logout, user } = useAuth();
   return (
     <div className="min-h-screen bg-background pb-8">
       {/* Header Section */}
-      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-        <div className="container mx-auto p-4 max-w-full ">
+      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 shadow-sm">
+        <div className="container mx-auto p-4 md:p-6 max-w-full lg:max-w-6xl">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-xl font-bold tracking-tight">
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">
                 Advanced Mathematics
               </h1>
-              <p className="text-sm text-muted-foreground">{user?.name}</p>
+              <p className="text-sm md:text-base text-muted-foreground mt-1">
+                Welcome back, {user?.name}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <ModeToggle />
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-muted-foreground hover:text-destructive"
+                className="text-muted-foreground hover:text-destructive transition-colors"
                 onClick={logout}
               >
                 <LogOut className="h-5 w-5" />
@@ -96,15 +102,18 @@ export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
         </div>
       </header>
 
-      <main className="container mx-auto p-4 space-y-8 max-w-full ">
+      <main className="container mx-auto p-4 md:p-6 space-y-8 max-w-full lg:max-w-6xl">
         {/* Current Exams Section */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
+            <h2 className="text-lg md:text-xl font-semibold flex items-center gap-2">
               <Clock className="h-5 w-5 text-primary" />
               Current Exams
             </h2>
-            <Badge variant="secondary" className="rounded-full px-3">
+            <Badge
+              variant="secondary"
+              className="rounded-full px-3 py-1 font-semibold"
+            >
               {currentExams.length} Active
             </Badge>
           </div>
@@ -113,7 +122,7 @@ export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
             {currentExams.map((exam) => (
               <Card
                 key={exam.id}
-                className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-shadow"
+                className="border-l-4 border-l-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-card"
               >
                 <CardHeader className="pb-2 pt-4 px-4">
                   <div className="flex justify-between items-start">
@@ -147,7 +156,7 @@ export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
                 </CardContent>
                 <CardFooter className="pt-0 px-4 pb-4">
                   <Button
-                    className="w-full font-medium"
+                    className="w-full font-medium shadow-sm hover:shadow-md transition-all"
                     size="sm"
                     onClick={onStartExam}
                   >
@@ -164,7 +173,7 @@ export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
 
         {/* Last Exams Section */}
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-lg md:text-xl font-semibold flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
             Last Exams
           </h2>
@@ -173,7 +182,7 @@ export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
             {lastExams.map((exam) => (
               <Card
                 key={exam.id}
-                className="bg-muted/30 border-muted shadow-none"
+                className="bg-muted/30 border-muted shadow-sm hover:shadow-md hover:bg-muted/40 transition-all duration-200"
               >
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="space-y-1">
@@ -185,11 +194,14 @@ export function StudentDashboard({ onStartExam }: StudentDashboardProps) {
                   </div>
 
                   <div className="flex flex-col items-end gap-2">
-                    <div className="text-sm font-bold">{exam.score}</div>
+                    <div className="text-sm md:text-base font-bold text-primary">
+                      {exam.score}
+                    </div>
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="h-7 text-xs px-3"
+                      className="h-7 text-xs px-3 hover:bg-primary hover:text-primary-foreground transition-colors"
+                      onClick={onViewResult}
                     >
                       View Result
                     </Button>

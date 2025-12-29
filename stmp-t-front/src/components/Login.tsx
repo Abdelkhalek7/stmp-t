@@ -12,52 +12,50 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useAuth } from "@/contexts/AuthContext";
+import { GraduationCap, User, BookOpen, Shield } from "lucide-react";
 
 export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"student" | "teacher" | "admin">("student");
   const { login } = useAuth();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    login(email, password);
+    login(email, password, role);
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background p-4 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-1/2 -right-1/2 w-full h-full bg-primary/5 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-1/2 -left-1/2 w-full h-full bg-accent/5 rounded-full blur-3xl"></div>
+      </div>
+
       {/* Theme toggle in top-right corner */}
-      <div className="fixed top-4 right-4">
+      <div className="fixed top-4 right-4 z-50">
         <ModeToggle />
       </div>
 
-      <Card className="w-full max-w-[390px] shadow-lg">
-        <CardHeader className="space-y-3 text-center pb-2">
+      <Card className="w-full max-w-md shadow-2xl border-2 border-primary/10 relative z-10 backdrop-blur-sm">
+        <CardHeader className="space-y-4 text-center pb-4">
           {/* Logo */}
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <svg
-              className="h-7 w-7"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-              />
-            </svg>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
+            <GraduationCap className="h-9 w-9" strokeWidth={2.5} />
           </div>
-          <div className="space-y-1">
-            <CardTitle className="text-2xl font-bold">EduPortal</CardTitle>
-            <CardDescription className="text-base">
-              Sign in to your account
+          <div className="space-y-2">
+            <CardTitle className="text-3xl font-bold text-primary">
+              STMP-T
+            </CardTitle>
+            <CardDescription className="text-base text-muted-foreground">
+              Sign in to continue your learning journey
             </CardDescription>
           </div>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-5 pt-4">
+          <CardContent className="space-y-5 pt-2">
             {/* Email Field */}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-medium">
@@ -69,7 +67,7 @@ export function Login() {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 text-base"
+                className="h-12 text-base transition-all focus:ring-2 focus:ring-primary/20"
                 autoComplete="email"
                 required
               />
@@ -86,17 +84,60 @@ export function Login() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-12 text-base"
+                className="h-12 text-base transition-all focus:ring-2 focus:ring-primary/20"
                 autoComplete="current-password"
                 required
               />
+            </div>
+
+            {/* Role Selector */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Login as</Label>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRole("student")}
+                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
+                    role === "student"
+                      ? "border-primary bg-primary/10 text-primary shadow-md"
+                      : "border-border hover:border-primary/50 hover:bg-muted/50"
+                  }`}
+                >
+                  <User className="h-5 w-5" />
+                  <span className="font-medium text-sm">Student</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole("teacher")}
+                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
+                    role === "teacher"
+                      ? "border-primary bg-primary/10 text-primary shadow-md"
+                      : "border-border hover:border-primary/50 hover:bg-muted/50"
+                  }`}
+                >
+                  <BookOpen className="h-5 w-5" />
+                  <span className="font-medium text-sm">Teacher</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole("admin")}
+                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
+                    role === "admin"
+                      ? "border-primary bg-primary/10 text-primary shadow-md"
+                      : "border-border hover:border-primary/50 hover:bg-muted/50"
+                  }`}
+                >
+                  <Shield className="h-5 w-5" />
+                  <span className="font-medium text-sm">Admin</span>
+                </button>
+              </div>
             </div>
 
             {/* Forgot Password Link */}
             <div className="flex justify-end">
               <button
                 type="button"
-                className="text-sm text-primary hover:text-primary/80 font-medium transition-colors focus:outline-none focus-visible:underline"
+                className="text-sm text-primary hover:text-accent font-medium transition-colors focus:outline-none focus-visible:underline"
               >
                 Forgot password?
               </button>
@@ -105,9 +146,15 @@ export function Login() {
 
           <CardFooter className="flex flex-col gap-4 pt-2 pb-6">
             {/* Login Button */}
-            <Button type="submit" className="w-full h-12 text-base font-medium">
-              Login
+            <Button
+              type="submit"
+              className="w-full h-12 text-base font-semibold shadow-lg hover:shadow-xl transition-all"
+            >
+              Sign In
             </Button>
+            <p className="text-xs text-center text-muted-foreground">
+              Demo: Use any email/password to login
+            </p>
           </CardFooter>
         </form>
       </Card>
