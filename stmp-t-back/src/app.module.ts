@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { CoursesModule } from './courses/courses.module';
 import { ExamsModule } from './exams/exams.module';
 import { ExamResultsModule } from './exam-results/exam-results.module';
+import { QuestionsModule } from './questions/questions.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { ExamResultsModule } from './exam-results/exam-results.module';
     CoursesModule,
     ExamsModule,
     ExamResultsModule,
+    QuestionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -6,7 +6,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-import { User, UserDocument } from './schemas/user.schema';
+import { User, UserDocument, UserRole } from './schemas/user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
@@ -31,11 +31,19 @@ export class UsersService {
   }
 
   async findAll(): Promise<UserDocument[]> {
-    return this.userModel.find().select('-password').exec();
+    return this.userModel
+      .find()
+      .select('-password')
+      .populate('teacher', 'name email')
+      .exec();
   }
 
   async findOne(id: string): Promise<UserDocument> {
-    const user = await this.userModel.findById(id).select('-password').exec();
+    const user = await this.userModel
+      .findById(id)
+      .select('-password')
+      .populate('teacher', 'name email')
+      .exec();
     if (!user) {
       throw new NotFoundException('User not found');
     }
@@ -44,6 +52,14 @@ export class UsersService {
 
   async findByEmail(email: string): Promise<UserDocument | null> {
     return this.userModel.findOne({ email }).exec();
+  }
+
+  /** Find all students assigned to a specific teacher */
+  async findStudentsByTeacher(teacherId: string): Promise<UserDocument[]> {
+    return this.userModel
+      .find({ teacher: teacherId, role: UserRole.STUDENT })
+      .select('-password')
+      .exec();
   }
 
   async update(
@@ -57,6 +73,7 @@ export class UsersService {
     const user = await this.userModel
       .findByIdAndUpdate(id, updateUserDto, { new: true })
       .select('-password')
+      .populate('teacher', 'name email')
       .exec();
 
     if (!user) {
