@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   Search,
@@ -16,142 +17,37 @@ import {
   GraduationCap,
   BookOpen,
   Filter,
+  Loader2,
+  RefreshCw,
+  Shield,
+  AlertCircle,
 } from "lucide-react";
-
-// Mock data
-const initialUsers = [
-  {
-    id: 1,
-    name: "Alex Johnson",
-    email: "alex@example.com",
-    role: "student",
-    status: "active",
-    courses: 3,
-    joinDate: "2024-09-15",
-  },
-  {
-    id: 2,
-    name: "Sarah Mitchell",
-    email: "sarah@example.com",
-    role: "teacher",
-    status: "active",
-    courses: 5,
-    joinDate: "2023-08-20",
-  },
-  {
-    id: 3,
-    name: "Mohammed Ali",
-    email: "mohammed@example.com",
-    role: "student",
-    status: "active",
-    courses: 2,
-    joinDate: "2024-10-01",
-  },
-  {
-    id: 4,
-    name: "Emily Chen",
-    email: "emily@example.com",
-    role: "student",
-    status: "inactive",
-    courses: 1,
-    joinDate: "2024-06-12",
-  },
-  {
-    id: 5,
-    name: "Dr. James Wilson",
-    email: "james@example.com",
-    role: "teacher",
-    status: "active",
-    courses: 4,
-    joinDate: "2022-01-10",
-  },
-  {
-    id: 6,
-    name: "Fatima Hassan",
-    email: "fatima@example.com",
-    role: "student",
-    status: "active",
-    courses: 4,
-    joinDate: "2024-11-05",
-  },
-  {
-    id: 7,
-    name: "David Brown",
-    email: "david@example.com",
-    role: "student",
-    status: "inactive",
-    courses: 0,
-    joinDate: "2024-03-22",
-  },
-  {
-    id: 8,
-    name: "Prof. Maria Garcia",
-    email: "maria@example.com",
-    role: "teacher",
-    status: "active",
-    courses: 6,
-    joinDate: "2021-09-01",
-  },
-  {
-    id: 9,
-    name: "Kevin Lee",
-    email: "kevin@example.com",
-    role: "student",
-    status: "active",
-    courses: 3,
-    joinDate: "2024-08-14",
-  },
-  {
-    id: 10,
-    name: "Dr. Ahmad Reza",
-    email: "ahmad@example.com",
-    role: "teacher",
-    status: "active",
-    courses: 3,
-    joinDate: "2023-02-28",
-  },
-  {
-    id: 11,
-    name: "Lisa Wang",
-    email: "lisa@example.com",
-    role: "student",
-    status: "active",
-    courses: 5,
-    joinDate: "2024-07-19",
-  },
-  {
-    id: 12,
-    name: "Omar Khalid",
-    email: "omar@example.com",
-    role: "student",
-    status: "active",
-    courses: 2,
-    joinDate: "2024-12-01",
-  },
-];
+import { useUsers, useUserMutations } from "@/hooks";
+import type { User, UserRole } from "@/types";
 
 const ITEMS_PER_PAGE = 6;
 
 export function UserManagement() {
-  const [users, setUsers] = useState(initialUsers);
+  const { users, loading, error, refetch, stats } = useUsers();
+  const { createUser, updateUser, deleteUser, loading: mutationLoading } = useUserMutations();
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"all" | "student" | "teacher">(
-    "all"
-  );
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "active" | "inactive"
-  >("all");
+  const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [showModal, setShowModal] = useState(false);
-  const [editingUser, setEditingUser] = useState<
-    (typeof initialUsers)[0] | null
-  >(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    role: "student",
-    status: "active",
+    password: "",
+    role: "student" as UserRole,
+    teacher: "" as string,
   });
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  // Get teachers for the dropdown
+  const teachers = users.filter((u) => u.role === "teacher");
 
   // Filter users
   const filteredUsers = users.filter((user) => {
@@ -159,9 +55,7 @@ export function UserManagement() {
       user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.email.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesRole = roleFilter === "all" || user.role === roleFilter;
-    const matchesStatus =
-      statusFilter === "all" || user.status === statusFilter;
-    return matchesSearch && matchesRole && matchesStatus;
+    return matchesSearch && matchesRole;
   });
 
   // Pagination
@@ -172,43 +66,143 @@ export function UserManagement() {
     startIndex + ITEMS_PER_PAGE
   );
 
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, roleFilter]);
+
   const handleCreate = () => {
     setEditingUser(null);
-    setFormData({ name: "", email: "", role: "student", status: "active" });
+    setFormData({ name: "", email: "", password: "", role: "student", teacher: "" });
+    setFormError(null);
     setShowModal(true);
   };
 
-  const handleEdit = (user: (typeof initialUsers)[0]) => {
+  const handleEdit = (user: User) => {
     setEditingUser(user);
+    const teacherId = user.teacher
+      ? typeof user.teacher === "string"
+        ? user.teacher
+        : user.teacher._id
+      : "";
     setFormData({
       name: user.name,
       email: user.email,
+      password: "",
       role: user.role,
-      status: user.status,
+      teacher: teacherId,
     });
+    setFormError(null);
     setShowModal(true);
   };
 
-  const handleDelete = (id: number) => {
-    setUsers(users.filter((u) => u.id !== id));
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteUser(id);
+      setDeleteConfirm(null);
+      refetch();
+    } catch (err) {
+      console.error("Failed to delete user:", err);
+    }
   };
 
-  const handleSave = () => {
-    if (editingUser) {
-      setUsers(
-        users.map((u) => (u.id === editingUser.id ? { ...u, ...formData } : u))
-      );
-    } else {
-      const newUser = {
-        id: Math.max(...users.map((u) => u.id)) + 1,
-        ...formData,
-        courses: 0,
-        joinDate: new Date().toISOString().split("T")[0],
-      };
-      setUsers([...users, newUser]);
+  const handleSave = async () => {
+    setFormError(null);
+
+    if (!formData.name.trim()) {
+      setFormError("Name is required");
+      return;
     }
-    setShowModal(false);
+    if (!formData.email.trim()) {
+      setFormError("Email is required");
+      return;
+    }
+    if (!editingUser && !formData.password) {
+      setFormError("Password is required for new users");
+      return;
+    }
+    if (!editingUser && formData.password.length < 6) {
+      setFormError("Password must be at least 6 characters");
+      return;
+    }
+
+    try {
+      if (editingUser) {
+        const updateData: { name?: string; email?: string; role?: UserRole; password?: string; teacher?: string | null } = {
+          name: formData.name,
+          email: formData.email,
+          role: formData.role,
+        };
+        if (formData.password) {
+          updateData.password = formData.password;
+        }
+        // Set or clear teacher for students
+        if (formData.role === "student") {
+          updateData.teacher = formData.teacher || null;
+        }
+        await updateUser(editingUser._id, updateData);
+      } else {
+        await createUser({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          role: formData.role,
+          ...(formData.role === "student" && formData.teacher
+            ? { teacher: formData.teacher }
+            : {}),
+        });
+      }
+      setShowModal(false);
+      refetch();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to save user";
+      setFormError(message);
+    }
   };
+
+  const getRoleIcon = (role: UserRole) => {
+    switch (role) {
+      case "admin":
+        return <Shield className="h-5 w-5 text-red-600 dark:text-red-400" />;
+      case "teacher":
+        return <BookOpen className="h-5 w-5 text-purple-600 dark:text-purple-400" />;
+      default:
+        return <GraduationCap className="h-5 w-5 text-blue-600 dark:text-blue-400" />;
+    }
+  };
+
+  const getRoleBgColor = (role: UserRole) => {
+    switch (role) {
+      case "admin":
+        return "bg-red-100 dark:bg-red-900/30";
+      case "teacher":
+        return "bg-purple-100 dark:bg-purple-900/30";
+      default:
+        return "bg-blue-100 dark:bg-blue-900/30";
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>
+          {error}
+          <Button variant="link" onClick={refetch} className="ml-2">
+            Try again
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -219,13 +213,19 @@ export function UserManagement() {
             User Management
           </h2>
           <p className="text-muted-foreground text-sm mt-1">
-            Manage students and teachers in your platform
+            Manage students, teachers, and admins in your platform
           </p>
         </div>
-        <Button onClick={handleCreate} className="shadow-lg">
-          <Plus className="h-4 w-4 mr-2" />
-          Add User
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={refetch} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <Button onClick={handleCreate} className="shadow-lg">
+            <Plus className="h-4 w-4 mr-2" />
+            Add User
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -237,10 +237,7 @@ export function UserManagement() {
               <Input
                 placeholder="Search by name or email..."
                 value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
               />
             </div>
@@ -249,33 +246,15 @@ export function UserManagement() {
                 <Filter className="h-4 w-4 text-muted-foreground" />
                 <select
                   value={roleFilter}
-                  onChange={(e) => {
-                    setRoleFilter(
-                      e.target.value as "all" | "student" | "teacher"
-                    );
-                    setCurrentPage(1);
-                  }}
+                  onChange={(e) => setRoleFilter(e.target.value as "all" | UserRole)}
                   className="h-10 px-3 rounded-md border border-input bg-background text-sm"
                 >
                   <option value="all">All Roles</option>
                   <option value="student">Students</option>
                   <option value="teacher">Teachers</option>
+                  <option value="admin">Admins</option>
                 </select>
               </div>
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(
-                    e.target.value as "all" | "active" | "inactive"
-                  );
-                  setCurrentPage(1);
-                }}
-                className="h-10 px-3 rounded-md border border-input bg-background text-sm"
-              >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
             </div>
           </div>
         </CardContent>
@@ -291,11 +270,15 @@ export function UserManagement() {
             <div className="flex gap-2">
               <Badge variant="secondary" className="font-normal">
                 <GraduationCap className="h-3 w-3 mr-1" />
-                {users.filter((u) => u.role === "student").length} Students
+                {stats.students} Students
               </Badge>
               <Badge variant="secondary" className="font-normal">
                 <BookOpen className="h-3 w-3 mr-1" />
-                {users.filter((u) => u.role === "teacher").length} Teachers
+                {stats.teachers} Teachers
+              </Badge>
+              <Badge variant="secondary" className="font-normal">
+                <Shield className="h-3 w-3 mr-1" />
+                {stats.admins} Admins
               </Badge>
             </div>
           </CardTitle>
@@ -310,92 +293,102 @@ export function UserManagement() {
                     Role
                   </th>
                   <th className="text-left p-4 font-medium text-sm hidden lg:table-cell">
-                    Courses
-                  </th>
-                  <th className="text-left p-4 font-medium text-sm hidden lg:table-cell">
                     Joined
                   </th>
-                  <th className="text-left p-4 font-medium text-sm">Status</th>
                   <th className="text-right p-4 font-medium text-sm">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {paginatedUsers.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="border-b hover:bg-muted/30 transition-colors"
-                  >
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`h-10 w-10 rounded-full flex items-center justify-center ${
-                            user.role === "teacher"
-                              ? "bg-purple-100 dark:bg-purple-900/30"
-                              : "bg-blue-100 dark:bg-blue-900/30"
-                          }`}
-                        >
-                          {user.role === "teacher" ? (
-                            <BookOpen className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                          ) : (
-                            <GraduationCap className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">{user.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {user.email}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-4 hidden md:table-cell">
-                      <Badge variant="outline" className="capitalize">
-                        {user.role}
-                      </Badge>
-                    </td>
-                    <td className="p-4 hidden lg:table-cell text-sm text-muted-foreground">
-                      {user.courses} courses
-                    </td>
-                    <td className="p-4 hidden lg:table-cell text-sm text-muted-foreground">
-                      {new Date(user.joinDate).toLocaleDateString()}
-                    </td>
-                    <td className="p-4">
-                      <Badge
-                        variant={
-                          user.status === "active" ? "default" : "secondary"
-                        }
-                        className={
-                          user.status === "active"
-                            ? "bg-green-500/15 text-green-700 dark:text-green-400 border-0"
-                            : ""
-                        }
-                      >
-                        {user.status}
-                      </Badge>
-                    </td>
-                    <td className="p-4 text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(user)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(user.id)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                {paginatedUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="p-8 text-center text-muted-foreground">
+                      No users found
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  paginatedUsers.map((user) => (
+                    <tr
+                      key={user._id}
+                      className="border-b hover:bg-muted/30 transition-colors"
+                    >
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`h-10 w-10 rounded-full flex items-center justify-center ${getRoleBgColor(user.role)}`}
+                          >
+                            {getRoleIcon(user.role)}
+                          </div>
+                          <div>
+                            <p className="font-medium text-sm">{user.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {user.email}
+                            </p>
+                            {user.role === "student" && user.teacher && typeof user.teacher === "object" && (
+                              <p className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">
+                                Teacher: {user.teacher.name}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4 hidden md:table-cell">
+                        <Badge variant="outline" className="capitalize">
+                          {user.role}
+                        </Badge>
+                      </td>
+                      <td className="p-4 hidden lg:table-cell text-sm text-muted-foreground">
+                        {user.createdAt
+                          ? new Date(user.createdAt).toLocaleDateString()
+                          : "N/A"}
+                      </td>
+                      <td className="p-4 text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(user)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          {deleteConfirm === user._id ? (
+                            <div className="flex gap-1">
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => handleDelete(user._id)}
+                                disabled={mutationLoading}
+                              >
+                                {mutationLoading ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  "Confirm"
+                                )}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setDeleteConfirm(null)}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setDeleteConfirm(user._id)}
+                              className="text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -415,8 +408,18 @@ export function UserManagement() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
+                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                  let page;
+                  if (totalPages <= 5) {
+                    page = i + 1;
+                  } else if (currentPage <= 3) {
+                    page = i + 1;
+                  } else if (currentPage >= totalPages - 2) {
+                    page = totalPages - 4 + i;
+                  } else {
+                    page = currentPage - 2 + i;
+                  }
+                  return (
                     <Button
                       key={page}
                       variant={currentPage === page ? "default" : "outline"}
@@ -426,8 +429,8 @@ export function UserManagement() {
                     >
                       {page}
                     </Button>
-                  )
-                )}
+                  );
+                })}
                 <Button
                   variant="outline"
                   size="sm"
@@ -461,6 +464,13 @@ export function UserManagement() {
               </Button>
             </CardHeader>
             <CardContent className="space-y-4">
+              {formError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{formError}</AlertDescription>
+                </Alert>
+              )}
+
               <div className="space-y-2">
                 <Label>Name</Label>
                 <Input
@@ -483,40 +493,68 @@ export function UserManagement() {
                 />
               </div>
               <div className="space-y-2">
+                <Label>
+                  Password {editingUser && "(leave blank to keep current)"}
+                </Label>
+                <Input
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  placeholder={editingUser ? "Enter new password" : "Enter password"}
+                />
+              </div>
+              <div className="space-y-2">
                 <Label>Role</Label>
                 <select
                   value={formData.role}
                   onChange={(e) =>
-                    setFormData({ ...formData, role: e.target.value })
+                    setFormData({ ...formData, role: e.target.value as UserRole, teacher: "" })
                   }
                   className="w-full h-10 px-3 rounded-md border border-input bg-background"
                 >
                   <option value="student">Student</option>
                   <option value="teacher">Teacher</option>
+                  <option value="admin">Admin</option>
                 </select>
               </div>
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <select
-                  value={formData.status}
-                  onChange={(e) =>
-                    setFormData({ ...formData, status: e.target.value })
-                  }
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
+              {formData.role === "student" && (
+                <div className="space-y-2">
+                  <Label>Assign to Teacher</Label>
+                  <select
+                    value={formData.teacher}
+                    onChange={(e) =>
+                      setFormData({ ...formData, teacher: e.target.value })
+                    }
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                  >
+                    <option value="">-- No Teacher --</option>
+                    {teachers.map((t) => (
+                      <option key={t._id} value={t._id}>
+                        {t.name} ({t.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="flex gap-3 pt-4">
                 <Button
                   variant="outline"
                   onClick={() => setShowModal(false)}
                   className="flex-1"
+                  disabled={mutationLoading}
                 >
                   Cancel
                 </Button>
-                <Button onClick={handleSave} className="flex-1">
+                <Button
+                  onClick={handleSave}
+                  className="flex-1"
+                  disabled={mutationLoading}
+                >
+                  {mutationLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : null}
                   {editingUser ? "Update" : "Create"}
                 </Button>
               </div>

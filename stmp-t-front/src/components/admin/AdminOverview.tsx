@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   GraduationCap,
@@ -7,77 +8,108 @@ import {
   HelpCircle,
   TrendingUp,
   Activity,
-  CheckCircle,
+  Shield,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
-
-const stats = [
-  {
-    label: "Total Users",
-    value: "1,247",
-    change: "+12%",
-    icon: Users,
-    color: "text-blue-600 dark:text-blue-400",
-    bgColor: "bg-blue-100 dark:bg-blue-900/30",
-  },
-  {
-    label: "Students",
-    value: "1,089",
-    change: "+8%",
-    icon: GraduationCap,
-    color: "text-emerald-600 dark:text-emerald-400",
-    bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
-  },
-  {
-    label: "Teachers",
-    value: "158",
-    change: "+5%",
-    icon: BookOpen,
-    color: "text-purple-600 dark:text-purple-400",
-    bgColor: "bg-purple-100 dark:bg-purple-900/30",
-  },
-  {
-    label: "Active Courses",
-    value: "42",
-    change: "+3",
-    icon: FileText,
-    color: "text-orange-600 dark:text-orange-400",
-    bgColor: "bg-orange-100 dark:bg-orange-900/30",
-  },
-  {
-    label: "Total Questions",
-    value: "2,847",
-    change: "+156",
-    icon: HelpCircle,
-    color: "text-pink-600 dark:text-pink-400",
-    bgColor: "bg-pink-100 dark:bg-pink-900/30",
-  },
-  {
-    label: "Exams Created",
-    value: "384",
-    change: "+24",
-    icon: CheckCircle,
-    color: "text-cyan-600 dark:text-cyan-400",
-    bgColor: "bg-cyan-100 dark:bg-cyan-900/30",
-  },
-  {
-    label: "Avg. Pass Rate",
-    value: "78%",
-    change: "+2.3%",
-    icon: TrendingUp,
-    color: "text-green-600 dark:text-green-400",
-    bgColor: "bg-green-100 dark:bg-green-900/30",
-  },
-  {
-    label: "Active Sessions",
-    value: "89",
-    change: "Live",
-    icon: Activity,
-    color: "text-red-600 dark:text-red-400",
-    bgColor: "bg-red-100 dark:bg-red-900/30",
-  },
-];
+import { useUsers } from "@/hooks/useUsers";
+import { useCourses } from "@/hooks/useCourses";
+import { useQuestions, useExams } from "@/hooks";
 
 export function AdminOverview() {
+  const { users, loading: usersLoading, error: usersError, stats: userStats } = useUsers();
+  const { courses, loading: coursesLoading, error: coursesError } = useCourses();
+  const { questions, loading: questionsLoading } = useQuestions();
+  const { exams, loading: examsLoading } = useExams();
+
+  const loading = usersLoading || coursesLoading || questionsLoading || examsLoading;
+  const error = usersError || coursesError;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  const stats = [
+    {
+      label: "Total Users",
+      value: userStats.total.toLocaleString(),
+      change: `${userStats.active} active`,
+      icon: Users,
+      color: "text-blue-600 dark:text-blue-400",
+      bgColor: "bg-blue-100 dark:bg-blue-900/30",
+    },
+    {
+      label: "Students",
+      value: userStats.students.toLocaleString(),
+      change: `${Math.round((userStats.students / Math.max(userStats.total, 1)) * 100)}%`,
+      icon: GraduationCap,
+      color: "text-emerald-600 dark:text-emerald-400",
+      bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
+    },
+    {
+      label: "Teachers",
+      value: userStats.teachers.toLocaleString(),
+      change: `${Math.round((userStats.teachers / Math.max(userStats.total, 1)) * 100)}%`,
+      icon: BookOpen,
+      color: "text-purple-600 dark:text-purple-400",
+      bgColor: "bg-purple-100 dark:bg-purple-900/30",
+    },
+    {
+      label: "Admins",
+      value: userStats.admins.toLocaleString(),
+      change: "System",
+      icon: Shield,
+      color: "text-red-600 dark:text-red-400",
+      bgColor: "bg-red-100 dark:bg-red-900/30",
+    },
+    {
+      label: "Courses",
+      value: courses.length.toLocaleString(),
+      change: "Active",
+      icon: FileText,
+      color: "text-orange-600 dark:text-orange-400",
+      bgColor: "bg-orange-100 dark:bg-orange-900/30",
+    },
+    {
+      label: "Total Questions",
+      value: questions.length.toLocaleString(),
+      change: "In Bank",
+      icon: HelpCircle,
+      color: "text-pink-600 dark:text-pink-400",
+      bgColor: "bg-pink-100 dark:bg-pink-900/30",
+    },
+    {
+      label: "Exams Created",
+      value: exams.length.toLocaleString(),
+      change: `${exams.filter((e) => e.status === "active").length} active`,
+      icon: TrendingUp,
+      color: "text-cyan-600 dark:text-cyan-400",
+      bgColor: "bg-cyan-100 dark:bg-cyan-900/30",
+    },
+    {
+      label: "Active Sessions",
+      value: "0",
+      change: "Live",
+      icon: Activity,
+      color: "text-green-600 dark:text-green-400",
+      bgColor: "bg-green-100 dark:bg-green-900/30",
+      isLive: true,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
@@ -102,9 +134,9 @@ export function AdminOverview() {
                 </div>
                 <span
                   className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                    stat.change === "Live"
-                      ? "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 animate-pulse"
-                      : "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400"
+                    stat.isLive
+                      ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400 animate-pulse"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {stat.change}
@@ -119,6 +151,86 @@ export function AdminOverview() {
             </CardContent>
           </Card>
         ))}
+      </div>
+
+      {/* Recent Activity Section */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-6">
+            <h3 className="font-semibold mb-4">Recent Users</h3>
+            {users.slice(0, 5).map((user) => (
+              <div
+                key={user._id}
+                className="flex items-center gap-3 py-2 border-b last:border-0"
+              >
+                <div
+                  className={`h-8 w-8 rounded-full flex items-center justify-center ${
+                    user.role === "admin"
+                      ? "bg-red-100 dark:bg-red-900/30"
+                      : user.role === "teacher"
+                      ? "bg-purple-100 dark:bg-purple-900/30"
+                      : "bg-blue-100 dark:bg-blue-900/30"
+                  }`}
+                >
+                  {user.role === "admin" ? (
+                    <Shield className="h-4 w-4 text-red-600 dark:text-red-400" />
+                  ) : user.role === "teacher" ? (
+                    <BookOpen className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  ) : (
+                    <GraduationCap className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {user.email}
+                  </p>
+                </div>
+                <span className="text-xs text-muted-foreground capitalize">
+                  {user.role}
+                </span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-6">
+            <h3 className="font-semibold mb-4">Recent Exams</h3>
+            {exams.slice(0, 5).map((exam) => (
+              <div
+                key={exam._id}
+                className="flex items-center gap-3 py-2 border-b last:border-0"
+              >
+                <div className="h-8 w-8 rounded-full bg-cyan-100 dark:bg-cyan-900/30 flex items-center justify-center">
+                  <FileText className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{exam.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {exam.numberOfQuestions} questions • {exam.duration} mins
+                  </p>
+                </div>
+                <span
+                  className={`text-xs px-2 py-1 rounded-full ${
+                    exam.status === "active"
+                      ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400"
+                      : exam.status === "draft"
+                      ? "bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400"
+                      : "bg-gray-100 text-gray-600 dark:bg-gray-900/30 dark:text-gray-400"
+                  }`}
+                >
+                  {exam.status}
+                </span>
+              </div>
+            ))}
+            {exams.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                No exams created yet
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

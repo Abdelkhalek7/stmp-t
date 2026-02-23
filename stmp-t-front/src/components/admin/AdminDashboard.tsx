@@ -4,7 +4,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { useAuth } from "@/contexts/AuthContext";
 import { AdminOverview } from "./AdminOverview";
 import { UserManagement } from "./UserManagement";
-import { QuestionBank } from "./QuestionBank";
+import { QuestionBankView } from "./QuestionBankView";
 import {
   LogOut,
   LayoutDashboard,
@@ -36,7 +36,7 @@ export function AdminDashboard() {
       case "users":
         return <UserManagement />;
       case "questions":
-        return <QuestionBank />;
+        return <QuestionBankView />;
       case "settings":
         return (
           <div className="flex items-center justify-center h-64">
