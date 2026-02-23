@@ -3,34 +3,85 @@ import { Document, Types } from 'mongoose';
 
 export type ExamDocument = Exam & Document;
 
+// Updated Exam Types
 export enum ExamType {
-  QUIZ = 'quiz',
-  MIDTERM = 'midterm',
-  FINAL = 'final',
+  COMPREHENSIVE = 'comprehensive', // Mixed questions from all categories
+  CUSTOMIZED = 'customized', // Specific category selection
 }
 
 export enum ExamStatus {
   DRAFT = 'draft',
+  PUBLISHED = 'published',
   ACTIVE = 'active',
   COMPLETED = 'completed',
 }
 
+export enum ExamLevel {
+  EASY = 'easy',
+  MEDIUM = 'medium',
+  HARD = 'hard',
+  ALL = 'all',
+}
+
+export enum ExamCategory {
+  GRAMMAR = 'grammar',
+  VOCABULARY = 'vocabulary',
+  BOTH = 'both',
+}
+
+// Question embedded in exam (snapshot from question bank)
 @Schema({ timestamps: true })
-export class Question {
+export class ExamQuestion {
+  @Prop({ type: Types.ObjectId, ref: 'QuestionBank' })
+  questionBankId: Types.ObjectId; // Reference to original question
+
   @Prop({ required: true })
   text: string;
 
-  @Prop({ type: [String], required: true })
-  options: string[];
+  @Prop()
+  optionA: string;
+
+  @Prop()
+  optionB: string;
+
+  @Prop()
+  optionC: string;
+
+  @Prop()
+  optionD: string;
+
+  @Prop()
+  optionE: string;
 
   @Prop({ required: true })
-  correctAnswer: number; // Index of correct option
+  correctAnswer: string;
+
+  @Prop()
+  questionType: string;
+
+  @Prop()
+  masterTag: string;
+
+  @Prop()
+  mainTag: string;
+
+  @Prop()
+  level: string;
+
+  @Prop()
+  year: number;
+
+  @Prop()
+  term: number;
+
+  @Prop()
+  unit: number;
 
   @Prop({ default: 1 })
   points: number;
 }
 
-export const QuestionSchema = SchemaFactory.createForClass(Question);
+export const ExamQuestionSchema = SchemaFactory.createForClass(ExamQuestion);
 
 @Schema({ timestamps: true })
 export class Exam {
@@ -43,22 +94,31 @@ export class Exam {
   @Prop({ type: String, enum: ExamType, required: true })
   type: ExamType;
 
-  @Prop({ type: Types.ObjectId, ref: 'Course', required: true })
+  @Prop({ type: String, enum: ExamLevel, default: ExamLevel.ALL })
+  level: ExamLevel;
+
+  @Prop({ type: String, enum: ExamCategory, default: ExamCategory.BOTH })
+  category: ExamCategory;
+
+  @Prop({ type: Types.ObjectId, ref: 'Course' })
   course: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   createdBy: Types.ObjectId;
 
-  @Prop({ type: [QuestionSchema], default: [] })
-  questions: Question[];
+  @Prop({ type: [ExamQuestionSchema], default: [] })
+  questions: ExamQuestion[];
 
   @Prop({ required: true })
   duration: number; // in minutes
 
   @Prop({ required: true })
+  numberOfQuestions: number;
+
+  @Prop()
   startDate: Date;
 
-  @Prop({ required: true })
+  @Prop()
   endDate: Date;
 
   @Prop({ type: String, enum: ExamStatus, default: ExamStatus.DRAFT })
@@ -66,6 +126,21 @@ export class Exam {
 
   @Prop({ default: 0 })
   totalPoints: number;
+
+  @Prop()
+  year: number;
+
+  @Prop()
+  term: number;
+
+  @Prop()
+  unit: number;
+
+  @Prop({ type: [{ type: Types.ObjectId, ref: 'User' }], default: [] })
+  assignedTo: Types.ObjectId[];
+
+  @Prop()
+  publishedAt: Date;
 }
 
 export const ExamSchema = SchemaFactory.createForClass(Exam);

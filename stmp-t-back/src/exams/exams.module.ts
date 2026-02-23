@@ -3,10 +3,16 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ExamsService } from './exams.service';
 import { ExamsController } from './exams.controller';
 import { Exam, ExamSchema } from './schemas/exam.schema';
+import { QuestionsModule } from '../questions/questions.module';
+import { User, UserSchema } from '../users/schemas/user.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Exam.name, schema: ExamSchema }]),
+    MongooseModule.forFeature([
+      { name: Exam.name, schema: ExamSchema },
+      { name: User.name, schema: UserSchema },
+    ]),
+    QuestionsModule,
   ],
   controllers: [ExamsController],
   providers: [ExamsService],

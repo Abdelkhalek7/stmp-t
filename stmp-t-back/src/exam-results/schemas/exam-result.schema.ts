@@ -9,7 +9,7 @@ export class Answer {
   questionIndex: number;
 
   @Prop({ required: true })
-  selectedAnswer: number;
+  selectedAnswer: string; // Changed to string: "a", "b", "c", "d", "e"
 
   @Prop({ required: true })
   isCorrect: boolean;

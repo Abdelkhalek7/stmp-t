@@ -27,12 +27,28 @@ export class ExamResultsService {
       throw new NotFoundException('Exam not found');
     }
 
-    const now = new Date();
-    if (exam.status !== ExamStatus.ACTIVE) {
-      throw new BadRequestException('Exam is not active');
+    // Allow both 'published' and 'active' statuses
+    if (
+      exam.status !== ExamStatus.PUBLISHED &&
+      exam.status !== ExamStatus.ACTIVE
+    ) {
+      throw new BadRequestException('Exam is not available');
     }
-    if (now < exam.startDate || now > exam.endDate) {
-      throw new BadRequestException('Exam is not available at this time');
+
+    // If exam has explicit start/end dates, enforce them
+    if (exam.startDate && exam.endDate) {
+      const now = new Date();
+      if (now < exam.startDate || now > exam.endDate) {
+        throw new BadRequestException('Exam is not available at this time');
+      }
+    }
+
+    // Check if the student is assigned to this exam
+    const isAssigned = exam.assignedTo?.some(
+      (id) => id.toString() === studentId,
+    );
+    if (!isAssigned) {
+      throw new BadRequestException('You are not assigned to this exam');
     }
 
     // Check if student already started this exam
@@ -59,6 +75,7 @@ export class ExamResultsService {
     });
     return result.save();
   }
+
 
   async submitExam(
     submitExamDto: SubmitExamDto,
@@ -99,7 +116,10 @@ export class ExamResultsService {
         };
       }
 
-      const isCorrect = question.correctAnswer === answer.selectedAnswer;
+      // Compare answers (case-insensitive)
+      const isCorrect =
+        question.correctAnswer.toLowerCase().trim() ===
+        answer.selectedAnswer.toLowerCase().trim();
       const pointsEarned = isCorrect ? question.points : 0;
       score += pointsEarned;
 
