@@ -1,47 +1,103 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import type { ReactNode } from "react";
-
-interface User {
-  name: string;
-  email: string;
-  role: "student" | "teacher" | "admin";
-}
+import { authService } from "@/services";
+import { setAuthToken, getAuthToken } from "@/lib/api";
+import type { User } from "@/types";
 
 interface AuthContextType {
   user: User | null;
-  login: (
-    email: string,
-    password: string,
-    role?: "student" | "teacher" | "admin"
-  ) => void;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   isAuthenticated: boolean;
+  loading: boolean;
+  error: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+// Helper functions for localStorage
+const saveUserToStorage = (user: User) => {
+  localStorage.setItem("auth_user", JSON.stringify(user));
+};
 
-  const login = (
-    email: string,
-    _password: string,
-    role: "student" | "teacher" | "admin" = "student"
-  ) => {
-    // Fake login - set user based on role
-    const names = {
-      student: "Alex Johnson",
-      teacher: "Dr. Sarah Mitchell",
-      admin: "System Administrator",
+const getUserFromStorage = (): User | null => {
+  const stored = localStorage.getItem("auth_user");
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
+const clearUserFromStorage = () => {
+  localStorage.removeItem("auth_user");
+};
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(getUserFromStorage());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Check for existing token on mount and validate it
+  useEffect(() => {
+    const checkAuth = async () => {
+      const token = getAuthToken();
+      const storedUser = getUserFromStorage();
+
+      if (token && storedUser) {
+        // We have cached user data, use it immediately
+        setUser(storedUser);
+
+        // Validate token in background
+        try {
+          const profile = await authService.getProfile();
+          setUser(profile);
+          saveUserToStorage(profile);
+        } catch {
+          // Token invalid, clear everything
+          setAuthToken(null);
+          clearUserFromStorage();
+          setUser(null);
+        }
+      } else if (token) {
+        // Token exists but no cached user, fetch profile
+        try {
+          const profile = await authService.getProfile();
+          setUser(profile);
+          saveUserToStorage(profile);
+        } catch {
+          setAuthToken(null);
+          clearUserFromStorage();
+        }
+      }
+      setLoading(false);
     };
-    setUser({
-      name: names[role],
-      email: email,
-      role: role,
-    });
+    checkAuth();
+  }, []);
+
+  const login = async (email: string, password: string): Promise<boolean> => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await authService.login({ email, password });
+      setAuthToken(response.access_token);
+      setUser(response.user);
+      saveUserToStorage(response.user);
+      return true;
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Login failed");
+      return false;
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = () => {
+    setAuthToken(null);
+    clearUserFromStorage();
     setUser(null);
   };
 
@@ -52,6 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         isAuthenticated: user !== null,
+        loading,
+        error,
       }}
     >
       {children}

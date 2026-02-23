@@ -1,0 +1,77 @@
+import api from "@/lib/api";
+import type { User, UserRole } from "@/types";
+
+export interface CreateUserDto {
+  name: string;
+  email: string;
+  password: string;
+  role?: UserRole;
+  teacher?: string;
+}
+
+export interface UpdateUserDto {
+  name?: string;
+  email?: string;
+  password?: string;
+  role?: UserRole;
+  isActive?: boolean;
+  teacher?: string | null;
+}
+
+export interface UserStats {
+  total: number;
+  students: number;
+  teachers: number;
+  admins: number;
+  active: number;
+  inactive: number;
+}
+
+export const usersService = {
+  // Get all users
+  async getAll(): Promise<User[]> {
+    const response = await api.get<User[]>("/users");
+    return response.data;
+  },
+
+  // Get user by ID
+  async getById(id: string): Promise<User> {
+    const response = await api.get<User>(`/users/${id}`);
+    return response.data;
+  },
+
+  // Create user
+  async create(data: CreateUserDto): Promise<User> {
+    const response = await api.post<User>("/users", data);
+    return response.data;
+  },
+
+  // Update user
+  async update(id: string, data: UpdateUserDto): Promise<User> {
+    const response = await api.patch<User>(`/users/${id}`, data);
+    return response.data;
+  },
+
+  // Delete user
+  async delete(id: string): Promise<void> {
+    await api.delete(`/users/${id}`);
+  },
+
+  // Get students assigned to the current teacher
+  async getMyStudents(): Promise<User[]> {
+    const response = await api.get<User[]>("/users/my-students");
+    return response.data;
+  },
+
+  // Get user stats (computed on frontend from users list)
+  computeStats(users: User[]): UserStats {
+    return {
+      total: users.length,
+      students: users.filter((u) => u.role === "student").length,
+      teachers: users.filter((u) => u.role === "teacher").length,
+      admins: users.filter((u) => u.role === "admin").length,
+      active: users.length,
+      inactive: 0,
+    };
+  },
+};

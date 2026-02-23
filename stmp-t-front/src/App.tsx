@@ -7,12 +7,14 @@ import { ExamTakingScreen } from "./components/ExamTakingScreen";
 import { ExamResultView } from "./components/ExamResultView";
 import { ThemeProvider } from "./components/theme-provider";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { WorkspaceProvider } from "./contexts/WorkspaceContext";
 
 type View = "dashboard" | "exam" | "result";
 
 function AppContent() {
   const { isAuthenticated, user } = useAuth();
   const [currentView, setCurrentView] = useState<View>("dashboard");
+  const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
 
   if (!isAuthenticated) {
     return <Login />;
@@ -29,8 +31,16 @@ function AppContent() {
   }
 
   // Student views
-  if (currentView === "exam") {
-    return <ExamTakingScreen onFinish={() => setCurrentView("dashboard")} />;
+  if (currentView === "exam" && selectedExamId) {
+    return (
+      <ExamTakingScreen
+        examId={selectedExamId}
+        onFinish={() => {
+          setCurrentView("dashboard");
+          setSelectedExamId(null);
+        }}
+      />
+    );
   }
 
   if (currentView === "result") {
@@ -39,7 +49,10 @@ function AppContent() {
 
   return (
     <StudentDashboard
-      onStartExam={() => setCurrentView("exam")}
+      onStartExam={(examId: string) => {
+        setSelectedExamId(examId);
+        setCurrentView("exam");
+      }}
       onViewResult={() => setCurrentView("result")}
     />
   );
@@ -49,7 +62,9 @@ function App() {
   return (
     <ThemeProvider defaultTheme="system" storageKey="eduportal-theme">
       <AuthProvider>
-        <AppContent />
+        <WorkspaceProvider>
+          <AppContent />
+        </WorkspaceProvider>
       </AuthProvider>
     </ThemeProvider>
   );
