@@ -1,0 +1,307 @@
+### STMP-T API Request Examples
+### Use with VS Code REST Client extension or similar
+
+@baseUrl = http://localhost:3000/api
+@token = YOUR_JWT_TOKEN_HERE
+
+### ============================================
+### AUTHENTICATION
+### ============================================
+
+### Register a new user
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+
+### Get current user profile
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+### ============================================
+### USERS (Admin only)
+### ============================================
+
+### Create a new user (Admin)
+POST {{baseUrl}}/users
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Jane Teacher",
+  "email": "jane.teacher@example.com",
+  "password": "password123",
+  "role": "teacher"
+}
+
+### Create student user
+POST {{baseUrl}}/users
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Bob Student",
+  "email": "bob.student@example.com",
+  "password": "password123",
+  "role": "student"
+}
+
+### Get all users
+GET {{baseUrl}}/users
+Authorization: Bearer {{token}}
+
+### Get user by ID
+GET {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### Update user
+PATCH {{baseUrl}}/users/{{userId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Jane Teacher Updated"
+}
+
+### Delete user
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{token}}
+
+### ============================================
+### COURSES
+### ============================================
+
+### Create a course
+POST {{baseUrl}}/courses
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "English Grammar 101",
+  "description": "Introduction to English Grammar fundamentals",
+  "teacher": "{{teacherId}}"
+}
+
+### Get all courses
+GET {{baseUrl}}/courses
+Authorization: Bearer {{token}}
+
+### Get my courses (teacher or student)
+GET {{baseUrl}}/courses/my-courses
+Authorization: Bearer {{token}}
+
+### Get course by ID
+GET {{baseUrl}}/courses/{{courseId}}
+Authorization: Bearer {{token}}
+
+### Update course
+PATCH {{baseUrl}}/courses/{{courseId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "English Grammar 102 - Advanced",
+  "description": "Advanced English Grammar topics"
+}
+
+### Add student to course
+POST {{baseUrl}}/courses/{{courseId}}/students/{{studentId}}
+Authorization: Bearer {{token}}
+
+### Remove student from course
+DELETE {{baseUrl}}/courses/{{courseId}}/students/{{studentId}}
+Authorization: Bearer {{token}}
+
+### Delete course
+DELETE {{baseUrl}}/courses/{{courseId}}
+Authorization: Bearer {{token}}
+
+### ============================================
+### QUESTIONS (Question Bank)
+### ============================================
+
+### Get all questions
+GET {{baseUrl}}/questions
+Authorization: Bearer {{token}}
+
+### Get question count
+GET {{baseUrl}}/questions/count
+Authorization: Bearer {{token}}
+
+### Get distinct tags
+GET {{baseUrl}}/questions/tags
+Authorization: Bearer {{token}}
+
+### Get statistics by category
+GET {{baseUrl}}/questions/stats
+Authorization: Bearer {{token}}
+
+### Get question by ID
+GET {{baseUrl}}/questions/{{questionId}}
+Authorization: Bearer {{token}}
+
+### ============================================
+### EXAMS
+### ============================================
+
+### Create Comprehensive Exam (all topics, random selection)
+POST {{baseUrl}}/exams
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Comprehensive English Exam - Level 1",
+  "description": "Full coverage exam including grammar and vocabulary",
+  "type": "comprehensive",
+  "level": "medium",
+  "category": "both",
+  "duration": 60,
+  "numberOfQuestions": 30,
+  "status": "draft"
+}
+
+### Create Customized Exam (specific topics)
+POST {{baseUrl}}/exams
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Grammar: Tenses Quiz",
+  "description": "Focused quiz on verb tenses",
+  "type": "customized",
+  "level": "easy",
+  "category": "grammar",
+  "masterTag": "Grammar",
+  "mainTag": "Tenses",
+  "duration": 30,
+  "numberOfQuestions": 15,
+  "status": "draft"
+}
+
+### Create Hard Vocabulary Exam
+POST {{baseUrl}}/exams
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Advanced Vocabulary Test",
+  "description": "Challenging vocabulary exam",
+  "type": "comprehensive",
+  "level": "hard",
+  "category": "vocabulary",
+  "duration": 45,
+  "numberOfQuestions": 25,
+  "status": "published"
+}
+
+### Get all exams
+GET {{baseUrl}}/exams
+Authorization: Bearer {{token}}
+
+### Get question statistics for exam creation
+GET {{baseUrl}}/exams/question-stats
+Authorization: Bearer {{token}}
+
+### Get exams by course
+GET {{baseUrl}}/exams/course/{{courseId}}
+Authorization: Bearer {{token}}
+
+### Get exam by ID (full details for teachers)
+GET {{baseUrl}}/exams/{{examId}}
+Authorization: Bearer {{token}}
+
+### Get exam for taking (without answers - for students)
+GET {{baseUrl}}/exams/{{examId}}/take
+Authorization: Bearer {{token}}
+
+### Regenerate exam questions (get new random questions)
+POST {{baseUrl}}/exams/{{examId}}/regenerate
+Authorization: Bearer {{token}}
+
+### Update exam (publish)
+PATCH {{baseUrl}}/exams/{{examId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "status": "published"
+}
+
+### Update exam details
+PATCH {{baseUrl}}/exams/{{examId}}
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Updated Exam Title",
+  "duration": 90,
+  "startDate": "2026-01-15T09:00:00Z",
+  "endDate": "2026-01-15T11:00:00Z"
+}
+
+### Delete exam
+DELETE {{baseUrl}}/exams/{{examId}}
+Authorization: Bearer {{token}}
+
+### ============================================
+### EXAM RESULTS (Taking Exams)
+### ============================================
+
+### Start an exam (student)
+POST {{baseUrl}}/exam-results/start
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "examId": "{{examId}}"
+}
+
+### Submit exam answers (student)
+POST {{baseUrl}}/exam-results/submit
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "examId": "{{examId}}",
+  "answers": [
+    { "questionIndex": 0, "selectedAnswer": "a" },
+    { "questionIndex": 1, "selectedAnswer": "b" },
+    { "questionIndex": 2, "selectedAnswer": "c" },
+    { "questionIndex": 3, "selectedAnswer": "d" },
+    { "questionIndex": 4, "selectedAnswer": "a" },
+    { "questionIndex": 5, "selectedAnswer": "b" },
+    { "questionIndex": 6, "selectedAnswer": "c" },
+    { "questionIndex": 7, "selectedAnswer": "a" },
+    { "questionIndex": 8, "selectedAnswer": "d" },
+    { "questionIndex": 9, "selectedAnswer": "b" }
+  ]
+}
+
+### Get my exam results (student)
+GET {{baseUrl}}/exam-results/my-results
+Authorization: Bearer {{token}}
+
+### Get my results for a specific course
+GET {{baseUrl}}/exam-results/my-results/course/{{courseId}}
+Authorization: Bearer {{token}}
+
+### Get all results for an exam (teacher/admin)
+GET {{baseUrl}}/exam-results/exam/{{examId}}
+Authorization: Bearer {{token}}
+
+### Get specific result by ID
+GET {{baseUrl}}/exam-results/{{resultId}}
+Authorization: Bearer {{token}}
