@@ -12,17 +12,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useAuth } from "@/contexts/AuthContext";
-import { GraduationCap, User, BookOpen, Shield } from "lucide-react";
+import { GraduationCap, Loader2, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"student" | "teacher" | "admin">("student");
-  const { login } = useAuth();
+  const { login, loading, error } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    login(email, password, role);
+    await login(email, password);
   };
 
   return (
@@ -56,6 +56,14 @@ export function Login() {
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-5 pt-2">
+            {/* Error Alert */}
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
             {/* Email Field */}
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-medium">
@@ -70,6 +78,7 @@ export function Login() {
                 className="h-12 text-base transition-all focus:ring-2 focus:ring-primary/20"
                 autoComplete="email"
                 required
+                disabled={loading}
               />
             </div>
 
@@ -87,50 +96,8 @@ export function Login() {
                 className="h-12 text-base transition-all focus:ring-2 focus:ring-primary/20"
                 autoComplete="current-password"
                 required
+                disabled={loading}
               />
-            </div>
-
-            {/* Role Selector */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Login as</Label>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRole("student")}
-                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
-                    role === "student"
-                      ? "border-primary bg-primary/10 text-primary shadow-md"
-                      : "border-border hover:border-primary/50 hover:bg-muted/50"
-                  }`}
-                >
-                  <User className="h-5 w-5" />
-                  <span className="font-medium text-sm">Student</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole("teacher")}
-                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
-                    role === "teacher"
-                      ? "border-primary bg-primary/10 text-primary shadow-md"
-                      : "border-border hover:border-primary/50 hover:bg-muted/50"
-                  }`}
-                >
-                  <BookOpen className="h-5 w-5" />
-                  <span className="font-medium text-sm">Teacher</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole("admin")}
-                  className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border-2 transition-all ${
-                    role === "admin"
-                      ? "border-primary bg-primary/10 text-primary shadow-md"
-                      : "border-border hover:border-primary/50 hover:bg-muted/50"
-                  }`}
-                >
-                  <Shield className="h-5 w-5" />
-                  <span className="font-medium text-sm">Admin</span>
-                </button>
-              </div>
             </div>
 
             {/* Forgot Password Link */}
@@ -149,11 +116,19 @@ export function Login() {
             <Button
               type="submit"
               className="w-full h-12 text-base font-semibold shadow-lg hover:shadow-xl transition-all"
+              disabled={loading}
             >
-              Sign In
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                "Sign In"
+              )}
             </Button>
             <p className="text-xs text-center text-muted-foreground">
-              Demo: Use any email/password to login
+              Contact your administrator for account access
             </p>
           </CardFooter>
         </form>

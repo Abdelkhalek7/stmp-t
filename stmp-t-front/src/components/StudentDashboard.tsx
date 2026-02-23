@@ -1,9 +1,14 @@
+import { useState, useEffect } from "react";
 import {
   LogOut,
   Clock,
-  Calendar,
   ChevronRight,
-  CheckCircle2,
+  Loader2,
+  FileText,
+  GraduationCap,
+  HelpCircle,
+  Target,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,73 +19,65 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useAuth } from "@/contexts/AuthContext";
-
-// Mock Data
-const currentExams = [
-  {
-    id: 1,
-    title: "Midterm Examination",
-    type: "Midterm",
-    duration: "90 mins",
-    availability: "Available now",
-    status: "Active",
-  },
-  {
-    id: 2,
-    title: "Chapter 4 Quiz",
-    type: "Quiz",
-    duration: "20 mins",
-    availability: "Ends in 2 hours",
-    status: "Active",
-  },
-];
-
-const lastExams = [
-  {
-    id: 101,
-    title: "Chapter 3 Quiz",
-    date: "Oct 15, 2023",
-    score: "18/20",
-    status: "Completed",
-  },
-  {
-    id: 102,
-    title: "Chapter 2 Quiz",
-    date: "Oct 01, 2023",
-    score: "16/20",
-    status: "Completed",
-  },
-  {
-    id: 103,
-    title: "Chapter 1 Quiz",
-    date: "Sep 15, 2023",
-    score: "20/20",
-    status: "Completed",
-  },
-];
+import { examsService } from "@/services";
+import type { Exam } from "@/types";
 
 interface StudentDashboardProps {
-  onStartExam: () => void;
+  onStartExam: (examId: string) => void;
   onViewResult: () => void;
 }
 
 export function StudentDashboard({
   onStartExam,
-  onViewResult,
 }: StudentDashboardProps) {
   const { logout, user } = useAuth();
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchExams = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await examsService.getMyExams();
+        setExams(data);
+      } catch (err: any) {
+        setError(
+          err?.response?.data?.message || err?.message || "Failed to load exams"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchExams();
+  }, []);
+
+  const getLevelColor = (level: string) => {
+    switch (level) {
+      case "easy":
+        return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400";
+      case "medium":
+        return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
+      case "hard":
+        return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
+      default:
+        return "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400";
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background pb-8">
-      {/* Header Section */}
+      {/* Header */}
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 shadow-sm">
         <div className="container mx-auto p-4 md:p-6 max-w-full lg:max-w-6xl">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl md:text-2xl font-bold tracking-tight">
-                Advanced Mathematics
+                My Exams
               </h1>
               <p className="text-sm md:text-base text-muted-foreground mt-1">
                 Welcome back, {user?.name}
@@ -103,114 +100,106 @@ export function StudentDashboard({
       </header>
 
       <main className="container mx-auto p-4 md:p-6 space-y-8 max-w-full lg:max-w-6xl">
-        {/* Current Exams Section */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg md:text-xl font-semibold flex items-center gap-2">
-              <Clock className="h-5 w-5 text-primary" />
-              Current Exams
-            </h2>
-            <Badge
-              variant="secondary"
-              className="rounded-full px-3 py-1 font-semibold"
-            >
-              {currentExams.length} Active
-            </Badge>
-          </div>
+        {/* Error */}
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {currentExams.map((exam) => (
-              <Card
-                key={exam.id}
-                className="border-l-4 border-l-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-card"
+        {/* Loading */}
+        {loading && (
+          <div className="flex items-center justify-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        )}
+
+        {/* Available Exams */}
+        {!loading && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg md:text-xl font-semibold flex items-center gap-2">
+                <GraduationCap className="h-5 w-5 text-primary" />
+                Assigned Exams
+              </h2>
+              <Badge
+                variant="secondary"
+                className="rounded-full px-3 py-1 font-semibold"
               >
-                <CardHeader className="pb-2 pt-4 px-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <Badge
-                        variant="outline"
-                        className="mb-2 text-xs font-normal"
-                      >
-                        {exam.type}
-                      </Badge>
-                      <CardTitle className="text-base font-semibold leading-tight">
-                        {exam.title}
-                      </CardTitle>
-                    </div>
-                    <Badge className="bg-green-500/15 text-green-700 dark:text-green-400 hover:bg-green-500/25 border-0">
-                      {exam.status}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="pb-3 px-4">
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{exam.duration}</span>
-                    </div>
-                    <Separator orientation="vertical" className="h-3" />
-                    <span className="text-xs font-medium text-orange-600 dark:text-orange-400">
-                      {exam.availability}
-                    </span>
-                  </div>
+                {exams.length} Available
+              </Badge>
+            </div>
+
+            {exams.length === 0 ? (
+              <Card className="border-0 shadow-md">
+                <CardContent className="p-12 text-center">
+                  <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="font-semibold mb-2">No exams assigned yet</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Your teacher hasn't assigned any exams to you yet. Check
+                    back later!
+                  </p>
                 </CardContent>
-                <CardFooter className="pt-0 px-4 pb-4">
-                  <Button
-                    className="w-full font-medium shadow-sm hover:shadow-md transition-all"
-                    size="sm"
-                    onClick={onStartExam}
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {exams.map((exam) => (
+                  <Card
+                    key={exam._id}
+                    className="border-l-4 border-l-primary shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                   >
-                    Start Exam
-                    <ChevronRight className="ml-1 h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        <Separator />
-
-        {/* Last Exams Section */}
-        <section className="space-y-4">
-          <h2 className="text-lg md:text-xl font-semibold flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
-            Last Exams
-          </h2>
-
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {lastExams.map((exam) => (
-              <Card
-                key={exam.id}
-                className="bg-muted/30 border-muted shadow-sm hover:shadow-md hover:bg-muted/40 transition-all duration-200"
-              >
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="font-medium text-sm">{exam.title}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Calendar className="h-3 w-3" />
-                      <span>{exam.date}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-end gap-2">
-                    <div className="text-sm md:text-base font-bold text-primary">
-                      {exam.score}
-                    </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="h-7 text-xs px-3 hover:bg-primary hover:text-primary-foreground transition-colors"
-                      onClick={onViewResult}
-                    >
-                      View Result
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex gap-2 mb-2 flex-wrap">
+                            <Badge variant="outline" className="text-xs">
+                              {exam.type}
+                            </Badge>
+                            <Badge className={getLevelColor(exam.level)}>
+                              {exam.level === "all"
+                                ? "All Levels"
+                                : exam.level}
+                            </Badge>
+                          </div>
+                          <CardTitle className="text-base font-semibold leading-tight line-clamp-2">
+                            {exam.title}
+                          </CardTitle>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="pb-3 px-4">
+                      <div className="space-y-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <HelpCircle className="h-3.5 w-3.5" />
+                          <span>{exam.numberOfQuestions} questions</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-3.5 w-3.5" />
+                          <span>{exam.duration} minutes</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Target className="h-3.5 w-3.5" />
+                          <span className="capitalize">{exam.category}</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                    <CardFooter className="pt-0 px-4 pb-4">
+                      <Button
+                        className="w-full font-medium shadow-sm hover:shadow-md transition-all"
+                        size="sm"
+                        onClick={() => onStartExam(exam._id)}
+                      >
+                        Start Exam
+                        <ChevronRight className="ml-1 h-4 w-4" />
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </main>
     </div>
   );
