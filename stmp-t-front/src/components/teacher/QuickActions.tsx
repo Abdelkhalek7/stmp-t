@@ -11,6 +11,8 @@ import {
 
 interface QuickActionsProps {
   onCreateExam?: () => void;
+  onManageExams?: () => void;
+  onViewStudents?: () => void;
 }
 
 const actions = [
@@ -64,10 +66,20 @@ const actions = [
   },
 ];
 
-export function QuickActions({ onCreateExam }: QuickActionsProps) {
+export function QuickActions({
+  onCreateExam,
+  onManageExams,
+  onViewStudents,
+}: QuickActionsProps) {
   const handleClick = (actionId: string) => {
     if (actionId === "create-exam" && onCreateExam) {
       onCreateExam();
+    }
+    if (actionId === "manage-exams" && onManageExams) {
+      onManageExams();
+    }
+    if (actionId === "student-roster" && onViewStudents) {
+      onViewStudents();
     }
   };
 
