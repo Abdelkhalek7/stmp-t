@@ -7,6 +7,8 @@ export interface CreateUserDto {
   password: string;
   role?: UserRole;
   teacher?: string;
+  year?: number;
+  term?: number;
 }
 
 export interface UpdateUserDto {
@@ -16,6 +18,8 @@ export interface UpdateUserDto {
   role?: UserRole;
   isActive?: boolean;
   teacher?: string | null;
+  year?: number;
+  term?: number;
 }
 
 export interface UserStats {
@@ -58,8 +62,13 @@ export const usersService = {
   },
 
   // Get students assigned to the current teacher
-  async getMyStudents(): Promise<User[]> {
-    const response = await api.get<User[]>("/users/my-students");
+  async getMyStudents(year?: number, term?: number): Promise<User[]> {
+    const params = new URLSearchParams();
+    if (year !== undefined) params.append("year", year.toString());
+    if (term !== undefined) params.append("term", term.toString());
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await api.get<User[]>(`/users/my-students${queryString}`);
     return response.data;
   },
 

@@ -7,7 +7,7 @@ import type {
   QuestionStats,
 } from "@/types";
 
-export function useExams() {
+export function useExams(year?: number, term?: number) {
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -16,14 +16,14 @@ export function useExams() {
     try {
       setLoading(true);
       setError(null);
-      const data = await examsService.getAll();
+      const data = await examsService.getAll(year, term);
       setExams(data);
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to fetch exams");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [year, term]);
 
   useEffect(() => {
     fetchExams();
@@ -58,7 +58,7 @@ export function useExam(id: string | null) {
   return { exam, loading, error, refetch: fetchExam };
 }
 
-export function useQuestionStats() {
+export function useQuestionStats(year?: number, term?: number) {
   const [stats, setStats] = useState<QuestionStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,20 +67,45 @@ export function useQuestionStats() {
     try {
       setLoading(true);
       setError(null);
-      const data = await examsService.getQuestionStats();
+      const data = await examsService.getQuestionStats(year, term);
       setStats(data);
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to fetch question stats");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [year, term]);
 
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
 
   return { stats, loading, error, refetch: fetchStats };
+}
+
+export function useDashboardStats(year?: number, term?: number) {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchStats = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const result = await examsService.getDashboardStats(year, term);
+      setData(result);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to fetch dashboard stats");
+    } finally {
+      setLoading(false);
+    }
+  }, [year, term]);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
+
+  return { data, loading, error, refetch: fetchStats };
 }
 
 export function useCreateExam() {

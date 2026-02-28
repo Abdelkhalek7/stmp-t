@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -50,8 +51,11 @@ export class ExamsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get all exams' })
   @ApiResponse({ status: 200, description: 'List of all exams' })
-  findAll() {
-    return this.examsService.findAll();
+  findAll(@Query('year') year?: string, @Query('term') term?: string) {
+    return this.examsService.findAll(
+      year ? parseInt(year, 10) : undefined,
+      term ? parseInt(term, 10) : undefined,
+    );
   }
 
   @Get('question-stats')
@@ -62,8 +66,34 @@ export class ExamsController {
       'Get available question counts by level, category, and tags for exam creation planning',
   })
   @ApiResponse({ status: 200, description: 'Question statistics' })
-  getQuestionStats() {
-    return this.examsService.getAvailableQuestionCounts();
+  getQuestionStats(
+    @Query('year') year?: string,
+    @Query('term') term?: string,
+  ) {
+    return this.examsService.getAvailableQuestionCounts(
+      year ? parseInt(year, 10) : undefined,
+      term ? parseInt(term, 10) : undefined,
+    );
+  }
+
+  @Get('dashboard-stats')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'Get teacher dashboard statistics',
+    description:
+      'Get real-time overview stats, exam performance, distribution, recent submissions, and weakness analysis for the current teacher',
+  })
+  @ApiResponse({ status: 200, description: 'Dashboard statistics' })
+  getDashboardStats(
+    @CurrentUser() user: any,
+    @Query('year') year?: string,
+    @Query('term') term?: string,
+  ) {
+    return this.examsService.getTeacherDashboardStats(
+      user.userId,
+      year ? parseInt(year, 10) : undefined,
+      term ? parseInt(term, 10) : undefined,
+    );
   }
 
   @Get('course/:courseId')
@@ -147,7 +177,10 @@ export class ExamsController {
   })
   @ApiParam({ name: 'id', description: 'Exam ID (MongoDB ObjectId)' })
   @ApiResponse({ status: 200, description: 'Exam published and assigned' })
-  @ApiResponse({ status: 400, description: 'Exam not in draft or no questions' })
+  @ApiResponse({
+    status: 400,
+    description: 'Exam not in draft or no questions',
+  })
   publishExam(
     @Param('id') id: string,
     @Body() publishDto: PublishExamDto,
@@ -160,7 +193,8 @@ export class ExamsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({
     summary: 'Unpublish exam',
-    description: 'Reverts a published exam back to draft and removes all assignments.',
+    description:
+      'Reverts a published exam back to draft and removes all assignments.',
   })
   @ApiParam({ name: 'id', description: 'Exam ID (MongoDB ObjectId)' })
   @ApiResponse({ status: 200, description: 'Exam unpublished' })
@@ -214,7 +248,8 @@ export class ExamsController {
   @Roles(UserRole.STUDENT)
   @ApiOperation({
     summary: 'Get my assigned exams (Student)',
-    description: 'Returns all published/active exams assigned to the current student.',
+    description:
+      'Returns all published/active exams assigned to the current student.',
   })
   @ApiResponse({ status: 200, description: 'List of assigned exams' })
   getMyExams(@CurrentUser() user: any) {

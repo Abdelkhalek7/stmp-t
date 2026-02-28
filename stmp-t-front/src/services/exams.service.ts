@@ -11,8 +11,13 @@ import type {
 
 export const examsService = {
   // Get all exams
-  async getAll(): Promise<Exam[]> {
-    const response = await api.get<Exam[]>("/exams");
+  async getAll(year?: number, term?: number): Promise<Exam[]> {
+    const params = new URLSearchParams();
+    if (year !== undefined) params.append("year", year.toString());
+    if (term !== undefined) params.append("term", term.toString());
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await api.get<Exam[]>(`/exams${queryString}`);
     return response.data;
   },
 
@@ -52,8 +57,24 @@ export const examsService = {
   },
 
   // Get question statistics for exam creation
-  async getQuestionStats(): Promise<QuestionStats[]> {
-    const response = await api.get<QuestionStats[]>("/exams/question-stats");
+  async getQuestionStats(year?: number, term?: number): Promise<QuestionStats[]> {
+    const params = new URLSearchParams();
+    if (year !== undefined) params.append("year", year.toString());
+    if (term !== undefined) params.append("term", term.toString());
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await api.get<QuestionStats[]>(`/exams/question-stats${queryString}`);
+    return response.data;
+  },
+
+  // Get teacher dashboard statistics
+  async getDashboardStats(year?: number, term?: number): Promise<any> {
+    const params = new URLSearchParams();
+    if (year !== undefined) params.append("year", year.toString());
+    if (term !== undefined) params.append("term", term.toString());
+
+    const queryString = params.toString() ? `?${params.toString()}` : "";
+    const response = await api.get<any>(`/exams/dashboard-stats${queryString}`);
     return response.data;
   },
 

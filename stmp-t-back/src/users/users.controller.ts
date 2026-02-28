@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -56,8 +57,16 @@ export class UsersController {
       'Returns only students whose teacher field matches the current user.',
   })
   @ApiResponse({ status: 200, description: 'List of assigned students' })
-  getMyStudents(@CurrentUser() user: any) {
-    return this.usersService.findStudentsByTeacher(user.userId);
+  getMyStudents(
+    @CurrentUser() user: any,
+    @Query('year') year?: string,
+    @Query('term') term?: string,
+  ) {
+    return this.usersService.findStudentsByTeacher(
+      user.userId,
+      year ? parseInt(year, 10) : undefined,
+      term ? parseInt(term, 10) : undefined,
+    );
   }
 
   @Get(':id')

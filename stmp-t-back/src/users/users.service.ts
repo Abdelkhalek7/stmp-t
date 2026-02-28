@@ -55,11 +55,16 @@ export class UsersService {
   }
 
   /** Find all students assigned to a specific teacher */
-  async findStudentsByTeacher(teacherId: string): Promise<UserDocument[]> {
-    return this.userModel
-      .find({ teacher: teacherId, role: UserRole.STUDENT })
-      .select('-password')
-      .exec();
+  async findStudentsByTeacher(
+    teacherId: string,
+    year?: number,
+    term?: number,
+  ): Promise<UserDocument[]> {
+    const query: any = { teacher: teacherId, role: UserRole.STUDENT };
+    if (year !== undefined) query.year = year;
+    if (term !== undefined) query.term = term;
+
+    return this.userModel.find(query).select('-password').exec();
   }
 
   async update(
