@@ -65,6 +65,9 @@ export class QuestionBank {
   @Prop({ type: Number })
   unit: number;
 
+  @Prop({ type: Number })
+  chapter: number;
+
   @Prop()
   hash: string; // For uniqueness check
 }

@@ -13,9 +13,12 @@ export interface QuestionFilter {
   category?: ExamCategory;
   masterTag?: string;
   mainTag?: string;
+  preTag?: string;
+  subTag?: string;
   year?: number;
   term?: number;
-  unit?: number;
+  units?: number[];
+  chapters?: number[];
 }
 
 @Injectable()
@@ -54,10 +57,13 @@ export class QuestionsService {
       query.$or = [{ masterTag: { $regex: filter.category, $options: 'i' } }];
     }
 
-    // Apply year/term/unit filters
+    // Apply year/term/units/chapters filters
     if (filter.year) query.year = filter.year;
     if (filter.term) query.term = filter.term;
-    if (filter.unit) query.unit = filter.unit;
+    if (filter.units && filter.units.length > 0)
+      query.unit = { $in: filter.units };
+    if (filter.chapters && filter.chapters.length > 0)
+      query.chapter = { $in: filter.chapters };
 
     // Use MongoDB aggregation with $sample for random selection
     const questions = await this.questionModel.aggregate([
@@ -74,7 +80,7 @@ export class QuestionsService {
     level?: ExamLevel,
     year?: number,
     term?: number,
-    unit?: number,
+    units?: number[],
   ): Promise<QuestionDocument[]> {
     const query: any = {};
 
@@ -91,7 +97,7 @@ export class QuestionsService {
 
     if (year) query.year = year;
     if (term) query.term = term;
-    if (unit) query.unit = unit;
+    if (units && units.length > 0) query.unit = { $in: units };
 
     return this.questionModel.aggregate([
       { $match: query },
@@ -114,7 +120,6 @@ export class QuestionsService {
 
     if (year) query.year = year;
     if (term) query.term = term;
-    if (unit) query.unit = unit;
 
     // For comprehensive, we get a mix of grammar and vocabulary
     const halfCount = Math.ceil(count / 2);
@@ -144,6 +149,42 @@ export class QuestionsService {
     return this.shuffleArray(allQuestions);
   }
 
+  async getNovelQuestions(
+    count: number,
+    year?: number,
+    term?: number,
+    chapters?: number[],
+  ): Promise<QuestionDocument[]> {
+    const query: any = {};
+    if (year) query.year = year;
+
+    let targetChapters = chapters;
+    if ((!targetChapters || targetChapters.length === 0) && term) {
+      query.term = term;
+      if (term === 1) {
+        targetChapters = [1, 2, 3, 4, 5, 6];
+      } else if (term === 2) {
+        targetChapters = [7, 8, 9, 10, 11, 12];
+      }
+    } else if (term) {
+      query.term = term;
+    }
+
+    if (targetChapters && targetChapters.length > 0) {
+      query.chapter = { $in: targetChapters };
+    } else {
+      query.$or = [
+        { masterTag: { $regex: 'novel', $options: 'i' } },
+        { chapter: { $exists: true, $ne: null } },
+      ];
+    }
+
+    return this.questionModel.aggregate([
+      { $match: query },
+      { $sample: { size: count } },
+    ]);
+  }
+
   async getDistinctTags(): Promise<{
     masterTags: string[];
     mainTags: string[];
@@ -157,8 +198,19 @@ export class QuestionsService {
     };
   }
 
-  async getStatsByCategory(): Promise<any> {
-    return this.questionModel.aggregate([
+  async getStatsByCategory(year?: number, term?: number): Promise<any> {
+    const matchStage: any = {};
+    if (year) matchStage.year = year;
+    if (term) matchStage.term = term;
+
+    const pipeline: any[] = [];
+
+    // Only add $match if we have filters
+    if (Object.keys(matchStage).length > 0) {
+      pipeline.push({ $match: matchStage });
+    }
+
+    pipeline.push(
       {
         $group: {
           _id: {
@@ -180,7 +232,9 @@ export class QuestionsService {
           total: { $sum: '$count' },
         },
       },
-    ]);
+    );
+
+    return this.questionModel.aggregate(pipeline);
   }
 
   private shuffleArray<T>(array: T[]): T[] {

@@ -1,10 +1,4 @@
-import {
-  IsArray,
-  IsMongoId,
-  IsOptional,
-  IsDateString,
-  ArrayMinSize,
-} from 'class-validator';
+import { IsArray, IsMongoId, IsOptional, IsDateString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class PublishExamDto {
@@ -14,8 +8,8 @@ export class PublishExamDto {
   })
   @IsArray()
   @IsMongoId({ each: true })
-  @ArrayMinSize(1)
-  studentIds: string[];
+  @IsOptional()
+  studentIds?: string[];
 
   @ApiPropertyOptional({
     example: '2026-03-01T09:00:00Z',

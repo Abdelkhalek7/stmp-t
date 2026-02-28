@@ -74,10 +74,14 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
     unitRange.map((u) => ({ unit: u, grammar: false, vocabulary: false }))
   );
 
+  // Chapter selection for customised exams
+  const [chapterSelections, setChapterSelections] = useState<number[]>([]);
+
   // Config step
   const [examTitle, setExamTitle] = useState("");
   const [duration, setDuration] = useState("60");
   const [questionCount, setQuestionCount] = useState("30");
+  const [numberOfNovelQuestions, setNumberOfNovelQuestions] = useState("5");
 
   // Generation
   const [isGenerating, setIsGenerating] = useState(false);
@@ -97,14 +101,14 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
 
   // API hooks
   const { createExam, error: createError } = useCreateExam();
-  const { stats: questionStats, loading: statsLoading } = useQuestionStats();
+  const { stats: questionStats, loading: statsLoading } = useQuestionStats(workspace.year, workspace.term);
 
   // Fetch teacher's students when completion screen shows
   useEffect(() => {
     if (isComplete && createdExam) {
       setStudentsLoading(true);
       usersService
-        .getMyStudents()
+        .getMyStudents(workspace.year, workspace.term)
         .then((students) => {
           setMyStudents(students);
           // Pre-select all students
@@ -226,11 +230,17 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
         term: workspace.term,
       };
 
-      // For customised exams with exactly 1 unit selected, pass the unit filter
+      // For customised exams, structure customized questions
       if (examType === "customized") {
         const active = unitSelections.filter((s) => s.grammar || s.vocabulary);
-        if (active.length === 1) {
-          examData.unit = active[0].unit;
+        if (active.length > 0) {
+          examData.units = active.map((s) => s.unit);
+        }
+        if (chapterSelections.length > 0) {
+          examData.chapters = chapterSelections;
+        }
+        if (parseInt(numberOfNovelQuestions) > 0) {
+          examData.numberOfNovelQuestions = parseInt(numberOfNovelQuestions);
         }
       }
 
@@ -397,6 +407,21 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                                 {question.masterTag}
                               </Badge>
                             )}
+                            {question.mainTag && (
+                              <Badge variant="outline" className="text-xs">
+                                {question.mainTag}
+                              </Badge>
+                            )}
+                            {question.preTag && (
+                              <Badge variant="outline" className="text-xs">
+                                {question.preTag}
+                              </Badge>
+                            )}
+                            {question.subTag && (
+                              <Badge variant="outline" className="text-xs">
+                                {question.subTag}
+                              </Badge>
+                            )}
                             {question.level && (
                               <Badge
                                 variant="outline"
@@ -409,6 +434,11 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                                 }`}
                               >
                                 {question.level}
+                              </Badge>
+                            )}
+                            {question.chapter && (
+                              <Badge variant="outline" className="text-xs text-indigo-600 border-indigo-200">
+                                Ch {question.chapter}
                               </Badge>
                             )}
                           </div>
@@ -906,6 +936,65 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
       {/* ═══════ STEP 3 (customized): Unit + Category Selection ═══════ */}
       {step === 3 && examType === "customized" && (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+          <div className="text-center mt-8 mb-4">
+            <h3 className="text-lg font-semibold text-[#1B3C53]">Select Chapters (Novel Questions)</h3>
+            <p className="text-sm text-muted-foreground">
+              Choose up to <strong>3</strong> chapters from the novel.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between mb-4">
+            <Badge
+              variant={chapterSelections.length >= 3 ? "destructive" : "secondary"}
+              className="text-sm px-3 py-1"
+            >
+              {chapterSelections.length} / 3 chapters selected
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs"
+              onClick={() => setChapterSelections([])}
+            >
+              Clear All
+            </Button>
+          </div>
+
+          {/* Chapter rows */}
+          <Card>
+            <CardContent className="pt-4">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {Array.from({ length: 6 }, (_, i) => workspace.term === 1 ? i + 1 : i + 7).map((chapterNum) => {
+                  const isSelected = chapterSelections.includes(chapterNum);
+                  const isDisabled = !isSelected && chapterSelections.length >= 3;
+
+                  return (
+                    <div
+                      key={chapterNum}
+                      className={`flex items-center justify-center py-3 px-4 rounded-md border transition-colors cursor-pointer ${
+                        isSelected
+                          ? "bg-[#234C6A] text-white border-[#234C6A]"
+                          : isDisabled
+                          ? "opacity-50 cursor-not-allowed bg-muted"
+                          : "hover:bg-muted/50"
+                      }`}
+                      onClick={() => {
+                        if (isDisabled && !isSelected) return;
+                        setChapterSelections((prev) =>
+                          isSelected
+                            ? prev.filter((c) => c !== chapterNum)
+                            : [...prev, chapterNum]
+                        );
+                      }}
+                    >
+                      <span className="font-semibold text-sm">Chapter {chapterNum}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
           <div className="text-center mb-4">
             <h3 className="text-lg font-semibold text-[#1B3C53]">Select Units & Categories</h3>
             <p className="text-sm text-muted-foreground">
@@ -1078,6 +1167,20 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                     max="100"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="novelQuestions" className="flex items-center gap-2">
+                    <Layers className="h-4 w-4" />
+                    Novel Questions
+                  </Label>
+                  <Input
+                    id="novelQuestions"
+                    type="number"
+                    value={numberOfNovelQuestions}
+                    onChange={(e) => setNumberOfNovelQuestions(e.target.value)}
+                    min="0"
+                    max="20"
+                  />
+                </div>
               </div>
 
               {/* Summary */}
@@ -1114,18 +1217,38 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                           {unitSelections
                             .filter((s) => s.grammar || s.vocabulary)
                             .map((s) => s.unit)
-                            .join(", ")}
+                            .join(", ") || "None"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Novel Chapters:</span>
+                        <span className="ml-2 font-medium">
+                          {chapterSelections.length > 0 ? chapterSelections.join(", ") : "None"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Novel Qs:</span>
+                        <span className="ml-2 font-medium">
+                          {numberOfNovelQuestions} (from total {questionCount})
                         </span>
                       </div>
                     </>
                   )}
                   {examType === "comprehensive" && (
-                    <div>
-                      <span className="text-muted-foreground">Units:</span>
-                      <span className="ml-2 font-medium">
-                        {unitRange[0]}–{unitRange[unitRange.length - 1]} (all)
-                      </span>
-                    </div>
+                    <>
+                      <div>
+                        <span className="text-muted-foreground">Units:</span>
+                        <span className="ml-2 font-medium">
+                          {unitRange[0]}–{unitRange[unitRange.length - 1]} (all)
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Novel Qs:</span>
+                        <span className="ml-2 font-medium">
+                          {numberOfNovelQuestions} (from total {questionCount})
+                        </span>
+                      </div>
+                    </>
                   )}
                 </div>
               </div>

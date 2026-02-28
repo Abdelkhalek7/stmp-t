@@ -9,6 +9,8 @@ import {
   IsInt,
   Min,
   Max,
+  IsArray,
+  ArrayMaxSize,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
@@ -91,6 +93,18 @@ export class CreateExamDto {
   numberOfQuestions: number;
 
   @ApiPropertyOptional({
+    example: 5,
+    description: 'Number of novel questions to include',
+    minimum: 1,
+    maximum: 100,
+  })
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  @IsOptional()
+  numberOfNovelQuestions?: number;
+
+  @ApiPropertyOptional({
     example: '2026-01-15T09:00:00Z',
     description: 'Exam start date (ISO 8601 format)',
   })
@@ -154,12 +168,26 @@ export class CreateExamDto {
   term?: number;
 
   @ApiPropertyOptional({
-    example: 1,
-    description: 'Unit number (1-6)',
+    example: [1, 2],
+    description: 'Unit numbers (up to 3, e.g. [1, 2])',
   })
-  @IsInt()
-  @Min(1)
-  @Max(12)
+  @IsArray()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(12, { each: true })
+  @ArrayMaxSize(3)
   @IsOptional()
-  unit?: number;
+  units?: number[];
+
+  @ApiPropertyOptional({
+    example: [1, 2],
+    description: 'Chapter numbers for novel questions (up to 3, e.g. [1, 2])',
+  })
+  @IsArray()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(12, { each: true })
+  @ArrayMaxSize(3)
+  @IsOptional()
+  chapters?: number[];
 }

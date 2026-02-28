@@ -23,6 +23,7 @@ export interface QuestionBank {
   year?: number;
   term?: number;
   unit?: number;
+  chapter?: number;
   hash?: string;
   createdAt: string;
   updatedAt: string;
@@ -41,10 +42,13 @@ export interface ExamQuestion {
   questionType?: string;
   masterTag?: string;
   mainTag?: string;
+  preTag?: string;
+  subTag?: string;
   level?: string;
   year?: number;
   term?: number;
   unit?: number;
+  chapter?: number;
   points: number;
 }
 
@@ -74,7 +78,9 @@ export interface Exam {
   totalPoints: number;
   year?: number;
   term?: number;
-  unit?: number;
+  units?: number[];
+  chapters?: number[];
+  numberOfNovelQuestions?: number;
   assignedTo?: string[];
   publishedAt?: string;
   createdAt: string;
@@ -98,7 +104,9 @@ export interface CreateExamDto {
   mainTag?: string;
   year?: number;
   term?: number;
-  unit?: number;
+  units?: number[];
+  chapters?: number[];
+  numberOfNovelQuestions?: number;
 }
 
 // Publish Exam DTO
@@ -158,6 +166,8 @@ export interface User {
     email: string;
   } | string;
   courses?: string[];
+  year?: number;
+  term?: number;
   createdAt?: string;
   updatedAt?: string;
 }

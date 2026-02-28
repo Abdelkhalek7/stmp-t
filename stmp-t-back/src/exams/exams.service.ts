@@ -22,12 +22,18 @@ import { AssignStudentsDto } from './dto/assign-students.dto';
 import { QuestionsService } from '../questions/questions.service';
 import { QuestionDocument } from '../questions/schemas/question.schema';
 import { User, UserDocument, UserRole } from '../users/schemas/user.schema';
+import {
+  ExamResult,
+  ExamResultDocument,
+} from '../exam-results/schemas/exam-result.schema';
 
 @Injectable()
 export class ExamsService {
   constructor(
     @InjectModel(Exam.name) private examModel: Model<ExamDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(ExamResult.name)
+    private examResultModel: Model<ExamResultDocument>,
     private readonly questionsService: QuestionsService,
   ) {}
 
@@ -42,48 +48,75 @@ export class ExamsService {
       numberOfQuestions,
       masterTag,
       mainTag,
+
       year,
       term,
-      unit,
+      numberOfNovelQuestions = 0,
+      units,
+      chapters,
       ...examData
     } = createExamDto;
 
-    // Get questions from question bank based on exam configuration
-    let questions: QuestionDocument[];
+    const numberOfRegularQuestions = Math.max(
+      0,
+      numberOfQuestions - numberOfNovelQuestions,
+    );
 
-    if (type === ExamType.COMPREHENSIVE) {
-      // Comprehensive: mix of grammar and vocabulary
-      questions = await this.questionsService.getComprehensiveQuestions(
-        numberOfQuestions,
-        level,
+    // Get questions from question bank based on exam configuration
+    let questions: QuestionDocument[] = [];
+    let novelQuestions: QuestionDocument[] = [];
+
+    if (numberOfNovelQuestions > 0) {
+      novelQuestions = await this.questionsService.getNovelQuestions(
+        numberOfNovelQuestions,
         year,
         term,
-        unit,
+        chapters,
       );
-    } else {
-      // Customized: specific category selection
-      questions = await this.questionsService.getRandomQuestions(
-        numberOfQuestions,
-        {
+      if (novelQuestions.length < numberOfNovelQuestions) {
+        throw new BadRequestException(
+          `Not enough novel questions available. Found ${novelQuestions.length}, but ${numberOfNovelQuestions} were requested.`,
+        );
+      }
+    }
+
+    if (numberOfRegularQuestions > 0) {
+      if (type === ExamType.COMPREHENSIVE) {
+        // Comprehensive: mix of grammar and vocabulary
+        questions = await this.questionsService.getComprehensiveQuestions(
+          numberOfRegularQuestions,
           level,
-          category,
-          masterTag,
-          mainTag,
           year,
           term,
-          unit,
-        },
-      );
+        );
+      } else {
+        // Customized: specific category selection
+        questions = await this.questionsService.getRandomQuestions(
+          numberOfRegularQuestions,
+          {
+            level,
+            category,
+            masterTag,
+            mainTag,
+            year,
+            term,
+            units,
+            chapters,
+          },
+        );
+      }
+
+      if (questions.length < numberOfRegularQuestions) {
+        throw new BadRequestException(
+          `Not enough regular questions available. Found ${questions.length}, but ${numberOfRegularQuestions} were requested. Try adjusting the filters.`,
+        );
+      }
     }
 
-    if (questions.length < numberOfQuestions) {
-      throw new BadRequestException(
-        `Not enough questions available. Found ${questions.length} questions, but ${numberOfQuestions} were requested. Try adjusting the filters.`,
-      );
-    }
+    const allQuestions = [...questions, ...novelQuestions];
 
     // Map questions to exam question format
-    const examQuestions: ExamQuestion[] = questions.map((q: any) => ({
+    const examQuestions: ExamQuestion[] = allQuestions.map((q: any) => ({
       questionBankId: q._id,
       text: q.text,
       optionA: q.optionA,
@@ -95,10 +128,13 @@ export class ExamsService {
       questionType: q.questionType,
       masterTag: q.masterTag,
       mainTag: q.mainTag,
+      preTag: q.preTag,
+      subTag: q.subTag,
       level: q.level,
       year: q.year,
       term: q.term,
       unit: q.unit,
+      chapter: q.chapter, // Added chapter mapping here
       points: 1,
     }));
 
@@ -110,9 +146,11 @@ export class ExamsService {
       level,
       category,
       numberOfQuestions,
+      numberOfNovelQuestions,
       year,
       term,
-      unit,
+      units,
+      chapters,
       questions: examQuestions,
       createdBy: userId,
       totalPoints,
@@ -121,9 +159,13 @@ export class ExamsService {
     return exam.save();
   }
 
-  async findAll(): Promise<ExamDocument[]> {
+  async findAll(year?: number, term?: number): Promise<ExamDocument[]> {
+    const query: any = {};
+    if (year !== undefined) query.year = year;
+    if (term !== undefined) query.term = term;
+
     return this.examModel
-      .find()
+      .find(query)
       .populate('course', 'name')
       .populate('createdBy', 'name email')
       .exec();
@@ -196,37 +238,62 @@ export class ExamsService {
     }
 
     // Get new questions based on exam configuration
-    let questions: QuestionDocument[];
+    let questions: QuestionDocument[] = [];
+    let novelQuestions: QuestionDocument[] = [];
 
-    if (exam.type === ExamType.COMPREHENSIVE) {
-      questions = await this.questionsService.getComprehensiveQuestions(
-        exam.numberOfQuestions,
-        exam.level,
+    const numberOfNovelQuestions = exam.numberOfNovelQuestions || 0;
+    const numberOfRegularQuestions = Math.max(
+      0,
+      exam.numberOfQuestions - numberOfNovelQuestions,
+    );
+
+    if (numberOfNovelQuestions > 0) {
+      novelQuestions = await this.questionsService.getNovelQuestions(
+        numberOfNovelQuestions,
         exam.year,
         exam.term,
-        exam.unit,
+        exam.chapters,
       );
-    } else {
-      questions = await this.questionsService.getRandomQuestions(
-        exam.numberOfQuestions,
-        {
-          level: exam.level,
-          category: exam.category,
-          year: exam.year,
-          term: exam.term,
-          unit: exam.unit,
-        },
-      );
+      if (novelQuestions.length < numberOfNovelQuestions) {
+        throw new BadRequestException(
+          `Not enough novel questions available. Found ${novelQuestions.length}, but ${numberOfNovelQuestions} were requested.`,
+        );
+      }
     }
 
-    if (questions.length < exam.numberOfQuestions) {
-      throw new BadRequestException(
-        `Not enough questions available. Found ${questions.length} questions.`,
-      );
+    if (numberOfRegularQuestions > 0) {
+      if (exam.type === ExamType.COMPREHENSIVE) {
+        questions = await this.questionsService.getComprehensiveQuestions(
+          numberOfRegularQuestions,
+          exam.level,
+          exam.year,
+          exam.term,
+        );
+      } else {
+        questions = await this.questionsService.getRandomQuestions(
+          numberOfRegularQuestions,
+          {
+            level: exam.level,
+            category: exam.category,
+            year: exam.year,
+            term: exam.term,
+            units: exam.units,
+            chapters: exam.chapters,
+          },
+        );
+      }
+
+      if (questions.length < numberOfRegularQuestions) {
+        throw new BadRequestException(
+          `Not enough regular questions available. Found ${questions.length}.`,
+        );
+      }
     }
+
+    const allQuestions = [...questions, ...novelQuestions];
 
     // Map questions to exam question format
-    const examQuestions: ExamQuestion[] = questions.map((q: any) => ({
+    const examQuestions: ExamQuestion[] = allQuestions.map((q: any) => ({
       questionBankId: q._id,
       text: q.text,
       optionA: q.optionA,
@@ -238,11 +305,14 @@ export class ExamsService {
       questionType: q.questionType,
       masterTag: q.masterTag,
       mainTag: q.mainTag,
+      preTag: q.preTag,
+      subTag: q.subTag,
       level: q.level,
       year: q.year,
       term: q.term,
       unit: q.unit,
-      points: 1,
+      chapter: q.chapter,
+      points: 1, // Default 1 point per question
     }));
 
     exam.questions = examQuestions;
@@ -272,10 +342,230 @@ export class ExamsService {
   }
 
   // Get available question counts for exam creation UI
-  async getAvailableQuestionCounts(): Promise<any> {
-    return this.questionsService.getStatsByCategory();
+  async getAvailableQuestionCounts(year?: number, term?: number): Promise<any> {
+    return this.questionsService.getStatsByCategory(year, term);
   }
 
+  // ─── TEACHER DASHBOARD STATS ──────────────────────────────────
+  async getTeacherDashboardStats(
+    teacherId: string,
+    year?: number,
+    term?: number,
+  ): Promise<any> {
+    // 1. Get ALL of the teacher's exams (no year/term filter — exams may not have these fields)
+    const teacherExams = await this.examModel
+      .find({ createdBy: teacherId })
+      .lean()
+      .exec();
+    const examIds = teacherExams.map((e) => e._id);
+    console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ examIds:", examIds)
+
+    // 2. Get all submitted results for these exams
+    const allResults = await this.examResultModel
+      .find({ exam: { $in: examIds.map((id) => id.toString()) }, isSubmitted: true })
+      .populate('student', 'name email')
+      .populate('exam', 'title status')
+      .lean()
+      .exec();
+
+
+    // 3. Total assigned students (unique across all exams)
+    const allAssignedIds = new Set<string>();
+    teacherExams.forEach((exam) => {
+      exam.assignedTo?.forEach((id) => allAssignedIds.add(id.toString()));
+    });
+    const totalStudents = allAssignedIds.size;
+
+    // 4. Exam counts
+    const activeExams = teacherExams.filter(
+      (e) =>
+        e.status === ExamStatus.PUBLISHED || e.status === ExamStatus.ACTIVE,
+    ).length;
+    const completedExams = teacherExams.filter(
+      (e) => e.status === ExamStatus.COMPLETED,
+    ).length;
+    console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ completedExams:", completedExams)
+
+    // 5. Average score and pass rate across all results
+    const avgScore =
+      allResults.length > 0
+        ? Math.round(
+            allResults.reduce((s, r) => s + r.percentage, 0) /
+              allResults.length,
+          )
+        : 0;
+      console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ allResults:", allResults)
+    const passCount = allResults.filter((r) => r.percentage >= 60).length;
+    const passRate =
+      allResults.length > 0
+        ? Math.round((passCount / allResults.length) * 100)
+        : 0;
+
+    // 6. Overview stats
+    const overview = {
+      totalStudents,
+      activeExams,
+      completedExams,
+      totalExams: teacherExams.length,
+      avgScore,
+      passRate,
+    };
+
+    // 7. Exam performance: per-exam breakdown
+    const examPerformance = teacherExams
+      .map((exam) => {
+        const results = allResults.filter(
+          (r: any) =>
+            (r.exam?._id || r.exam).toString() === exam._id.toString(),
+        );
+        const totalAssigned = exam.assignedTo?.length || 0;
+        const participants = results.length;
+        const examAvg =
+          participants > 0
+            ? Math.round(
+                results.reduce((s, r) => s + r.percentage, 0) / participants,
+              )
+            : 0;
+        const passed = results.filter((r) => r.percentage >= 60).length;
+        const failed = participants - passed;
+
+        return {
+          id: exam._id,
+          title: exam.title,
+          status:
+            exam.status === ExamStatus.COMPLETED
+              ? 'Closed'
+              : exam.status === ExamStatus.PUBLISHED ||
+                  exam.status === ExamStatus.ACTIVE
+                ? 'Active'
+                : 'Draft',
+          participants,
+          totalStudents: totalAssigned,
+          avgScore: examAvg,
+          passed,
+          failed,
+          date: (exam as any).createdAt
+            ? new Date((exam as any).createdAt).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              })
+            : '',
+        };
+      })
+      .sort((a, b) => b.participants - a.participants)
+      .slice(0, 6);
+
+    // 8. Performance distribution buckets
+    const excellent = allResults.filter((r) => r.percentage >= 90).length;
+    const good = allResults.filter(
+      (r) => r.percentage >= 75 && r.percentage < 90,
+    ).length;
+    const average = allResults.filter(
+      (r) => r.percentage >= 60 && r.percentage < 75,
+    ).length;
+    const weak = allResults.filter((r) => r.percentage < 60).length;
+    const total = allResults.length || 1; // avoid division by zero
+
+    const performanceDistribution = [
+      {
+        level: 'Excellent',
+        range: '90-100%',
+        count: excellent,
+        percentage: Math.round((excellent / total) * 100),
+      },
+      {
+        level: 'Good',
+        range: '75-89%',
+        count: good,
+        percentage: Math.round((good / total) * 100),
+      },
+      {
+        level: 'Average',
+        range: '60-74%',
+        count: average,
+        percentage: Math.round((average / total) * 100),
+      },
+      {
+        level: 'Weak',
+        range: 'Below 60%',
+        count: weak,
+        percentage: Math.round((weak / total) * 100),
+      },
+    ];
+
+    // 9. Recent submissions (last 5)
+    const recentSubmissions = allResults
+      .filter((r) => r.submittedAt)
+      .sort(
+        (a, b) =>
+          new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
+      )
+      .slice(0, 5)
+      .map((r: any) => ({
+        id: r._id,
+        student: r.student?.name || 'Unknown',
+        exam: r.exam?.title || 'Unknown',
+        score: r.percentage,
+        time: this.timeAgo(new Date(r.submittedAt)),
+      }));
+
+    // 10. Weakness analysis: tag-based error rates from exam questions
+    const tagErrors: Record<string, { wrong: number; total: number }> = {};
+    for (const result of allResults) {
+      const exam = teacherExams.find(
+        (e) =>
+          e._id.toString() ===
+          ((result as any).exam?._id || result.exam).toString(),
+      );
+      if (!exam?.questions) continue;
+
+      for (const ans of result.answers || []) {
+        const question = exam.questions[ans.questionIndex];
+        if (!question) continue;
+
+        const tag =
+          question.mainTag || question.masterTag || question.preTag || 'Other';
+        if (!tagErrors[tag]) tagErrors[tag] = { wrong: 0, total: 0 };
+        tagErrors[tag].total++;
+        if (!ans.isCorrect) tagErrors[tag].wrong++;
+      }
+    }
+
+    const weaknessAnalysis = Object.entries(tagErrors)
+      .map(([topic, data]) => ({
+        topic,
+        wrongPercentage: Math.round((data.wrong / data.total) * 100),
+        totalQuestions: data.total,
+        severity:
+          data.wrong / data.total >= 0.5
+            ? 'high'
+            : data.wrong / data.total >= 0.3
+              ? 'medium'
+              : 'low',
+      }))
+      .sort((a, b) => b.wrongPercentage - a.wrongPercentage)
+      .slice(0, 6);
+
+    return {
+      overview,
+      examPerformance,
+      performanceDistribution,
+      recentSubmissions,
+      weaknessAnalysis,
+    };
+  }
+
+  private timeAgo(date: Date): string {
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes} mins ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  }
   // ─── PUBLISH & ASSIGN ────────────────────────────────────────────
 
   /**
@@ -305,13 +595,14 @@ export class ExamsService {
     }
 
     // Validate that all provided IDs are real students
-    await this.validateStudentIds(publishDto.studentIds);
+    const studentIdsToAssign = publishDto.studentIds || [];
+    if (studentIdsToAssign.length > 0) {
+      await this.validateStudentIds(studentIdsToAssign);
+    }
 
     exam.status = ExamStatus.PUBLISHED;
     exam.publishedAt = new Date();
-    exam.assignedTo = publishDto.studentIds.map(
-      (sid) => new Types.ObjectId(sid),
-    );
+    exam.assignedTo = studentIdsToAssign.map((sid) => new Types.ObjectId(sid));
 
     if (publishDto.startDate) {
       exam.startDate = new Date(publishDto.startDate);
@@ -333,9 +624,7 @@ export class ExamsService {
     }
 
     if (exam.status === ExamStatus.COMPLETED) {
-      throw new BadRequestException(
-        'Cannot unpublish a completed exam.',
-      );
+      throw new BadRequestException('Cannot unpublish a completed exam.');
     }
 
     exam.status = ExamStatus.DRAFT;
@@ -375,9 +664,7 @@ export class ExamsService {
       );
     }
 
-    exam.assignedTo.push(
-      ...newIds.map((sid) => new Types.ObjectId(sid)),
-    );
+    exam.assignedTo.push(...newIds.map((sid) => new Types.ObjectId(sid)));
 
     return exam.save();
   }

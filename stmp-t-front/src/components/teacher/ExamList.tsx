@@ -28,6 +28,8 @@ import { useExams } from "@/hooks";
 import { examsService, usersService } from "@/services";
 import type { Exam, User } from "@/types";
 
+import { useWorkspace } from "@/contexts/WorkspaceContext";
+
 interface ExamListProps {
   onBack: () => void;
 }
@@ -35,7 +37,8 @@ interface ExamListProps {
 const ITEMS_PER_PAGE = 6;
 
 export function ExamList({ onBack }: ExamListProps) {
-  const { exams, loading, error, refetch } = useExams();
+  const { workspace } = useWorkspace();
+  const { exams, loading, error, refetch } = useExams(workspace.year, workspace.term);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "draft" | "published" | "active" | "completed"
@@ -62,7 +65,7 @@ export function ExamList({ onBack }: ExamListProps) {
       setStudentsLoading(true);
 
       Promise.all([
-        usersService.getMyStudents(),
+        usersService.getMyStudents(workspace.year, workspace.term),
         examsService.getAssignedStudents(selectedExam._id),
       ])
         .then(([students, assigned]) => {
@@ -347,6 +350,21 @@ export function ExamList({ onBack }: ExamListProps) {
                             {question.masterTag && (
                               <Badge variant="outline" className="text-xs">
                                 {question.masterTag}
+                              </Badge>
+                            )}
+                            {question.mainTag && (
+                              <Badge variant="outline" className="text-xs">
+                                {question.mainTag}
+                              </Badge>
+                            )}
+                            {question.preTag && (
+                              <Badge variant="outline" className="text-xs">
+                                {question.preTag}
+                              </Badge>
+                            )}
+                            {question.subTag && (
+                              <Badge variant="outline" className="text-xs">
+                                {question.subTag}
                               </Badge>
                             )}
                             {question.level && (

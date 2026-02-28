@@ -66,6 +66,12 @@ export class ExamQuestion {
   mainTag: string;
 
   @Prop()
+  preTag: string;
+
+  @Prop()
+  subTag: string;
+
+  @Prop()
   level: string;
 
   @Prop()
@@ -76,6 +82,9 @@ export class ExamQuestion {
 
   @Prop()
   unit: number;
+
+  @Prop()
+  chapter: number;
 
   @Prop({ default: 1 })
   points: number;
@@ -133,8 +142,14 @@ export class Exam {
   @Prop()
   term: number;
 
+  @Prop({ type: [Number] })
+  units: number[];
+
+  @Prop({ type: [Number] })
+  chapters: number[];
+
   @Prop()
-  unit: number;
+  numberOfNovelQuestions: number;
 
   @Prop({ type: [{ type: Types.ObjectId, ref: 'User' }], default: [] })
   assignedTo: Types.ObjectId[];
