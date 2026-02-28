@@ -35,16 +35,28 @@ function AppContent() {
     return (
       <ExamTakingScreen
         examId={selectedExamId}
-        onFinish={() => {
-          setCurrentView("dashboard");
+        onFinish={(result) => {
+          setSelectedExamId(result._id); // Re-using state parameter to pass resultId
+          setCurrentView("result");
+        }}
+        onCancel={() => {
           setSelectedExamId(null);
+          setCurrentView("dashboard");
         }}
       />
     );
   }
 
-  if (currentView === "result") {
-    return <ExamResultView onBack={() => setCurrentView("dashboard")} />;
+  if (currentView === "result" && selectedExamId) {
+    return (
+      <ExamResultView
+        resultId={selectedExamId}
+        onBack={() => {
+          setSelectedExamId(null);
+          setCurrentView("dashboard");
+        }}
+      />
+    );
   }
 
   return (
@@ -53,7 +65,10 @@ function AppContent() {
         setSelectedExamId(examId);
         setCurrentView("exam");
       }}
-      onViewResult={() => setCurrentView("result")}
+      onViewResult={(resultId: string) => {
+        setSelectedExamId(resultId);
+        setCurrentView("result");
+      }}
     />
   );
 }

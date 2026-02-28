@@ -102,7 +102,10 @@ export class ExamResultsController {
     summary: 'Get all results for a specific student (Teacher/Admin)',
     description: 'Returns all submitted exam results for a given student',
   })
-  @ApiParam({ name: 'studentId', description: 'Student User ID (MongoDB ObjectId)' })
+  @ApiParam({
+    name: 'studentId',
+    description: 'Student User ID (MongoDB ObjectId)',
+  })
   @ApiResponse({ status: 200, description: 'All student results' })
   getStudentResults(@Param('studentId') studentId: string) {
     return this.examResultsService.findByStudent(studentId);

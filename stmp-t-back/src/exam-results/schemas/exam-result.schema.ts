@@ -28,7 +28,7 @@ export class ExamResult {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   student: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Course', required: true })
+  @Prop({ type: Types.ObjectId, ref: 'Course' })
   course: Types.ObjectId;
 
   @Prop({ type: [AnswerSchema], default: [] })

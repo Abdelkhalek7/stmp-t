@@ -73,9 +73,27 @@ export class ExamResultsService {
       totalPoints: exam.totalPoints,
       startedAt: new Date(),
     });
-    return result.save();
+    try {
+      return await result.save();
+    } catch (error) {
+      if (error.code === 11000) {
+        // Race condition: another request just created the result
+        const concurrentResult = await this.examResultModel
+          .findOne({
+            exam: startExamDto.examId,
+            student: studentId,
+          })
+          .exec();
+        if (concurrentResult) {
+          if (concurrentResult.isSubmitted) {
+            throw new ConflictException('You have already completed this exam');
+          }
+          return concurrentResult;
+        }
+      }
+      throw error;
+    }
   }
-
 
   async submitExam(
     submitExamDto: SubmitExamDto,
