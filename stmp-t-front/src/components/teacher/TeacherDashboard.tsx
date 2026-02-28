@@ -5,6 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
+import { useDashboardStats } from "@/hooks";
 import { WorkspaceSelector } from "./WorkspaceSelector";
 import { OverviewStats } from "./OverviewStats";
 import { ExamPerformance } from "./ExamPerformance";
@@ -20,8 +21,9 @@ type TeacherView = "dashboard" | "create-exam" | "view-exams" | "my-students";
 
 export function TeacherDashboard() {
   const { logout, user } = useAuth();
-  const { label } = useWorkspace();
+  const { label, workspace } = useWorkspace();
   const [currentView, setCurrentView] = useState<TeacherView>("dashboard");
+  const { data: dashboardData, loading: dashboardLoading } = useDashboardStats(workspace.year, workspace.term);
 
   // Get greeting based on time of day
   const getGreeting = () => {
@@ -121,7 +123,7 @@ export function TeacherDashboard() {
         {/* Overview Statistics */}
         <section className="space-y-4">
           <h2 className="text-lg md:text-xl font-semibold">📊 Overview</h2>
-          <OverviewStats />
+          <OverviewStats data={dashboardData?.overview} loading={dashboardLoading} />
         </section>
 
         <Separator />
@@ -129,16 +131,25 @@ export function TeacherDashboard() {
         {/* Two Column Layout for Desktop */}
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Performance Distribution */}
-          <PerformanceDistribution />
+          <PerformanceDistribution
+            data={dashboardData?.performanceDistribution}
+            loading={dashboardLoading}
+          />
 
           {/* Weakness Analysis */}
-          <WeaknessAnalysis />
+          <WeaknessAnalysis
+            data={dashboardData?.weaknessAnalysis}
+            loading={dashboardLoading}
+          />
         </div>
 
         <Separator />
 
         {/* Exam Performance */}
-        <ExamPerformance />
+        <ExamPerformance
+          data={dashboardData?.examPerformance}
+          loading={dashboardLoading}
+        />
 
         <Separator />
 
@@ -147,7 +158,10 @@ export function TeacherDashboard() {
           <h2 className="text-lg md:text-xl font-semibold">
             🕐 Recent Activity
           </h2>
-          <RecentActivity />
+          <RecentActivity
+            data={dashboardData?.recentSubmissions}
+            loading={dashboardLoading}
+          />
         </section>
       </main>
     </div>
