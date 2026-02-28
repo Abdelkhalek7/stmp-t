@@ -49,4 +49,15 @@ export class CreateUserDto {
   @IsMongoId()
   @IsOptional()
   teacher?: string;
+
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'Academic year (1, 2, or 3)',
+  })
+  @IsOptional()
+  year?: number;
+
+  @ApiPropertyOptional({ example: 1, description: 'Term number (1 or 2)' })
+  @IsOptional()
+  term?: number;
 }

@@ -42,6 +42,8 @@ export function UserManagement() {
     password: "",
     role: "student" as UserRole,
     teacher: "" as string,
+    year: 1,
+    term: 1,
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function UserManagement() {
 
   const handleCreate = () => {
     setEditingUser(null);
-    setFormData({ name: "", email: "", password: "", role: "student", teacher: "" });
+    setFormData({ name: "", email: "", password: "", role: "student", teacher: "", year: 1, term: 1 });
     setFormError(null);
     setShowModal(true);
   };
@@ -91,6 +93,8 @@ export function UserManagement() {
       password: "",
       role: user.role,
       teacher: teacherId,
+      year: user.year || 1,
+      term: user.term || 1,
     });
     setFormError(null);
     setShowModal(true);
@@ -128,7 +132,7 @@ export function UserManagement() {
 
     try {
       if (editingUser) {
-        const updateData: { name?: string; email?: string; role?: UserRole; password?: string; teacher?: string | null } = {
+        const updateData: { name?: string; email?: string; role?: UserRole; password?: string; teacher?: string | null; year?: number; term?: number } = {
           name: formData.name,
           email: formData.email,
           role: formData.role,
@@ -139,6 +143,8 @@ export function UserManagement() {
         // Set or clear teacher for students
         if (formData.role === "student") {
           updateData.teacher = formData.teacher || null;
+          updateData.year = formData.year;
+          updateData.term = formData.term;
         }
         await updateUser(editingUser._id, updateData);
       } else {
@@ -147,8 +153,8 @@ export function UserManagement() {
           email: formData.email,
           password: formData.password,
           role: formData.role,
-          ...(formData.role === "student" && formData.teacher
-            ? { teacher: formData.teacher }
+          ...(formData.role === "student"
+            ? { teacher: formData.teacher || undefined, year: formData.year, term: formData.term }
             : {}),
         });
       }
@@ -520,22 +526,53 @@ export function UserManagement() {
                 </select>
               </div>
               {formData.role === "student" && (
-                <div className="space-y-2">
-                  <Label>Assign to Teacher</Label>
-                  <select
-                    value={formData.teacher}
-                    onChange={(e) =>
-                      setFormData({ ...formData, teacher: e.target.value })
-                    }
-                    className="w-full h-10 px-3 rounded-md border border-input bg-background"
-                  >
-                    <option value="">-- No Teacher --</option>
-                    {teachers.map((t) => (
-                      <option key={t._id} value={t._id}>
-                        {t.name} ({t.email})
-                      </option>
-                    ))}
-                  </select>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Assign to Teacher</Label>
+                    <select
+                      value={formData.teacher}
+                      onChange={(e) =>
+                        setFormData({ ...formData, teacher: e.target.value })
+                      }
+                      className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                    >
+                      <option value="">-- No Teacher --</option>
+                      {teachers.map((t) => (
+                        <option key={t._id} value={t._id}>
+                          {t.name} ({t.email})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Year</Label>
+                      <select
+                        value={formData.year}
+                        onChange={(e) =>
+                          setFormData({ ...formData, year: parseInt(e.target.value) })
+                        }
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                      >
+                        <option value={1}>Sec 1</option>
+                        <option value={2}>Sec 2</option>
+                        <option value={3}>Sec 3</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Term</Label>
+                      <select
+                        value={formData.term}
+                        onChange={(e) =>
+                          setFormData({ ...formData, term: parseInt(e.target.value) })
+                        }
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                      >
+                        <option value={1}>Term 1</option>
+                        <option value={2}>Term 2</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               )}
               <div className="flex gap-3 pt-4">

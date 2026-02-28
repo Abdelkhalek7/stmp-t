@@ -28,6 +28,12 @@ export class User {
 
   @Prop({ type: Types.ObjectId, ref: 'User', default: null })
   teacher: Types.ObjectId;
+
+  @Prop()
+  year: number;
+
+  @Prop()
+  term: number;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
