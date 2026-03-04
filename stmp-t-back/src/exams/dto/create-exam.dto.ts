@@ -11,6 +11,7 @@ import {
   Max,
   IsArray,
   ArrayMaxSize,
+  IsBoolean,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
@@ -190,4 +191,12 @@ export class CreateExamDto {
   @ArrayMaxSize(3)
   @IsOptional()
   chapters?: number[];
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Whether students can see their results',
+  })
+  @IsBoolean()
+  @IsOptional()
+  showResults?: boolean;
 }

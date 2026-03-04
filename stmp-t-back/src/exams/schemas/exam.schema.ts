@@ -86,6 +86,12 @@ export class ExamQuestion {
   @Prop()
   chapter: number;
 
+  @Prop()
+  source: string;
+
+  @Prop()
+  grade: number;
+
   @Prop({ default: 1 })
   points: number;
 }
@@ -156,6 +162,9 @@ export class Exam {
 
   @Prop()
   publishedAt: Date;
+
+  @Prop({ default: false })
+  showResults: boolean;
 }
 
 export const ExamSchema = SchemaFactory.createForClass(Exam);

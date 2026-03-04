@@ -53,8 +53,8 @@ export class QuestionBank {
   @Prop()
   subTag: string;
 
-  @Prop({ type: String, enum: QuestionLevel, default: QuestionLevel.MEDIUM })
-  level: QuestionLevel;
+  @Prop({ type: String, default: 'intermediate' })
+  level: string;
 
   @Prop({ type: Number })
   year: number;
@@ -67,6 +67,12 @@ export class QuestionBank {
 
   @Prop({ type: Number })
   chapter: number;
+
+  @Prop()
+  source: string;
+
+  @Prop({ type: Number })
+  grade: number;
 
   @Prop()
   hash: string; // For uniqueness check

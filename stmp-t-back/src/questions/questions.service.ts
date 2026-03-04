@@ -4,7 +4,6 @@ import { Model } from 'mongoose';
 import {
   QuestionBank,
   QuestionDocument,
-  QuestionLevel,
 } from './schemas/question.schema';
 import { ExamCategory, ExamLevel } from '../exams/schemas/exam.schema';
 
@@ -19,6 +18,32 @@ export interface QuestionFilter {
   term?: number;
   units?: number[];
   chapters?: number[];
+}
+
+// Map category enum to regex patterns that match actual data values
+function categoryRegex(category: string): string {
+  switch (category.toLowerCase()) {
+    case 'grammar':
+      return 'grammar';
+    case 'vocabulary':
+      return 'voca|vocabulary';
+    default:
+      return category;
+  }
+}
+
+// Map exam level filter to match stored question levels
+function levelFilter(level: ExamLevel): any {
+  switch (level) {
+    case ExamLevel.EASY:
+      return { $in: ['easy', 'beginner'] };
+    case ExamLevel.MEDIUM:
+      return { $in: ['medium', 'intermediate'] };
+    case ExamLevel.HARD:
+      return { $in: ['hard', 'advanced'] };
+    default:
+      return level;
+  }
 }
 
 @Injectable()
@@ -48,13 +73,13 @@ export class QuestionsService {
 
     // Apply level filter
     if (filter.level && filter.level !== ExamLevel.ALL) {
-      query.level = filter.level;
+      query.level = levelFilter(filter.level);
     }
 
     // Apply category filter (grammar or vocabulary based on masterTag/mainTag)
     if (filter.category && filter.category !== ExamCategory.BOTH) {
       //  masterTag contains category info
-      query.$or = [{ masterTag: { $regex: filter.category, $options: 'i' } }];
+      query.$or = [{ masterTag: { $regex: categoryRegex(filter.category), $options: 'i' } }];
     }
 
     // Apply year/term/units/chapters filters
@@ -85,13 +110,13 @@ export class QuestionsService {
     const query: any = {};
 
     if (level && level !== ExamLevel.ALL) {
-      query.level = level;
+      query.level = levelFilter(level);
     }
 
     if (category !== ExamCategory.BOTH) {
       query.$or = [
-        { masterTag: { $regex: category, $options: 'i' } },
-        { mainTag: { $regex: category, $options: 'i' } },
+        { masterTag: { $regex: categoryRegex(category), $options: 'i' } },
+        { mainTag: { $regex: categoryRegex(category), $options: 'i' } },
       ];
     }
 
@@ -115,7 +140,7 @@ export class QuestionsService {
     const query: any = {};
 
     if (level && level !== ExamLevel.ALL) {
-      query.level = level;
+      query.level = levelFilter(level);
     }
 
     if (year) query.year = year;
@@ -138,7 +163,7 @@ export class QuestionsService {
       {
         $match: {
           ...query,
-          masterTag: { $regex: 'vocabulary', $options: 'i' },
+          masterTag: { $regex: 'voca', $options: 'i' },
         },
       },
       { $sample: { size: count - grammarQuestions.length } },
