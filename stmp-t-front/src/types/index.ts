@@ -178,6 +178,8 @@ export interface User {
   term?: number;
   createdAt?: string;
   updatedAt?: string;
+  avgScore: number;
+  examCount: number;
 }
 
 // Auth

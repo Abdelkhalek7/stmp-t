@@ -81,13 +81,15 @@ export function MyStudents({ onBack }: MyStudentsProps) {
       // Fetch roster stats in one batch call
       if (data.length > 0) {
         const ids = data.map((s) => s._id);
-        const stats = await examResultsService.getRosterStats(ids);
+        // const stats = await examResultsService.getRosterStats(ids);
         const map: StatsMap = {};
-        for (const s of stats) {
-          map[s.studentId] = { avgScore: s.avgScore, examCount: s.examCount };
+        for (const d of data) {
+          map[d._id] = { avgScore: d.avgScore, examCount: d.examCount };
         }
         setStatsMap(map);
       }
+      console.log("🚀 ~ MyStudents ~ data:", data);
+      console.log("🚀 ~ MyStudents ~ statsMap:", statsMap);
     } catch (err: any) {
       setError(err?.response?.data?.message || "Failed to load students");
     } finally {
