@@ -109,11 +109,22 @@ export function useQuestionStatsFromBank() {
     );
   };
 
-  // Helper to get questions by level
+  // Helper to get questions by level (supports both old and new naming)
   const getByLevel = (level: string) => {
+    // Map equivalent level names
+    const equivalents: Record<string, string[]> = {
+      easy: ['easy', 'beginner'],
+      beginner: ['easy', 'beginner'],
+      medium: ['medium', 'intermediate'],
+      intermediate: ['medium', 'intermediate'],
+      hard: ['hard', 'advanced'],
+      advanced: ['hard', 'advanced'],
+    };
+    const targets = equivalents[level.toLowerCase()] || [level.toLowerCase()];
     return stats.reduce((sum, s) => {
-      const levelData = s.levels.find((l) => l.level === level);
-      return sum + (levelData?.count || 0);
+      return sum + s.levels
+        .filter((l) => targets.includes(l.level?.toLowerCase()))
+        .reduce((acc, l) => acc + l.count, 0);
     }, 0);
   };
 

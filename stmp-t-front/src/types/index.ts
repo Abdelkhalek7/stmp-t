@@ -19,11 +19,13 @@ export interface QuestionBank {
   mainTag: string;
   preTag?: string;
   subTag?: string;
-  level: "easy" | "medium" | "hard";
+  level: "easy" | "medium" | "hard" | "beginner" | "intermediate" | "advanced";
   year?: number;
   term?: number;
   unit?: number;
   chapter?: number;
+  source?: string;
+  grade?: number;
   hash?: string;
   createdAt: string;
   updatedAt: string;
@@ -49,6 +51,8 @@ export interface ExamQuestion {
   term?: number;
   unit?: number;
   chapter?: number;
+  source?: string;
+  grade?: number;
   points: number;
 }
 
@@ -83,6 +87,7 @@ export interface Exam {
   numberOfNovelQuestions?: number;
   assignedTo?: string[];
   publishedAt?: string;
+  showResults?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -107,6 +112,7 @@ export interface CreateExamDto {
   units?: number[];
   chapters?: number[];
   numberOfNovelQuestions?: number;
+  showResults?: boolean;
 }
 
 // Publish Exam DTO

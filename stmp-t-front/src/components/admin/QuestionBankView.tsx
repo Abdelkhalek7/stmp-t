@@ -69,10 +69,13 @@ export function QuestionBankView() {
   const getLevelColor = (level: string) => {
     switch (level?.toLowerCase()) {
       case "easy":
+      case "beginner":
         return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
       case "medium":
+      case "intermediate":
         return "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400";
       case "hard":
+      case "advanced":
         return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
       default:
         return "bg-gray-100 text-gray-700";
@@ -146,9 +149,9 @@ export function QuestionBankView() {
           <CardContent className="pt-4 pb-4">
             <div className="text-center">
               <p className="text-2xl font-bold text-green-600">
-                {getByLevel("easy")}
+                {getByLevel("beginner")}
               </p>
-              <p className="text-xs text-muted-foreground">Easy</p>
+              <p className="text-xs text-muted-foreground">Beginner</p>
             </div>
           </CardContent>
         </Card>
@@ -156,9 +159,9 @@ export function QuestionBankView() {
           <CardContent className="pt-4 pb-4">
             <div className="text-center">
               <p className="text-2xl font-bold text-orange-600">
-                {getByLevel("medium")}
+                {getByLevel("intermediate")}
               </p>
-              <p className="text-xs text-muted-foreground">Medium</p>
+              <p className="text-xs text-muted-foreground">Intermediate</p>
             </div>
           </CardContent>
         </Card>
@@ -166,9 +169,9 @@ export function QuestionBankView() {
           <CardContent className="pt-4 pb-4">
             <div className="text-center">
               <p className="text-2xl font-bold text-red-600">
-                {getByLevel("hard")}
+                {getByLevel("advanced")}
               </p>
-              <p className="text-xs text-muted-foreground">Hard</p>
+              <p className="text-xs text-muted-foreground">Advanced</p>
             </div>
           </CardContent>
         </Card>
@@ -204,9 +207,9 @@ export function QuestionBankView() {
               onChange={(e) => setLevelFilter(e.target.value)}
             >
               <option value="All">All Levels</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
             </select>
           </div>
         </CardContent>

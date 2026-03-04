@@ -390,7 +390,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                                 <div
                                   key={opt}
                                   className={`p-2 rounded ${
-                                    question.correctAnswer === opt
+                                    question.correctAnswer?.toLowerCase() === opt.toLowerCase()
                                       ? "bg-green-100 dark:bg-green-900/30"
                                       : "bg-muted/50"
                                   }`}
@@ -426,9 +426,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                               <Badge
                                 variant="outline"
                                 className={`text-xs ${
-                                  question.level === "easy"
+                                  question.level === "easy" || question.level === "beginner"
                                     ? "text-green-600"
-                                    : question.level === "medium"
+                                    : question.level === "medium" || question.level === "intermediate"
                                     ? "text-amber-600"
                                     : "text-red-600"
                                 }`}
