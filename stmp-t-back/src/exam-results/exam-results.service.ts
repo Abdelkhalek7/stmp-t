@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { ExamResult, ExamResultDocument } from './schemas/exam-result.schema';
 import { Exam, ExamDocument, ExamStatus } from '../exams/schemas/exam.schema';
 import { StartExamDto, SubmitExamDto } from './dto/exam-result.dto';
@@ -162,7 +162,7 @@ export class ExamResultsService {
   async findByStudent(studentId: string): Promise<ExamResultDocument[]> {
     return this.examResultModel
       .find({ student: studentId, isSubmitted: true })
-      .populate('exam', 'title type duration')
+      .populate('exam', 'title type duration showResults')
       .populate('course', 'name')
       .sort({ submittedAt: -1 })
       .exec();
@@ -184,7 +184,7 @@ export class ExamResultsService {
 
     const result = await this.examResultModel
       .findOne(query)
-      .populate('exam', 'title type duration questions')
+      .populate('exam', 'title type duration questions showResults')
       .populate('course', 'name')
       .populate('student', 'name email')
       .exec();
@@ -192,6 +192,17 @@ export class ExamResultsService {
     if (!result) {
       throw new NotFoundException('Exam result not found');
     }
+
+    // If a student is requesting, check whether the teacher has allowed results
+    if (studentId) {
+      const exam = result.exam as any;
+      if (exam && !exam.showResults) {
+        throw new BadRequestException(
+          'Results for this exam are not yet available. Please wait for your teacher to release them.',
+        );
+      }
+    }
+
     return result;
   }
 
@@ -201,8 +212,49 @@ export class ExamResultsService {
   ): Promise<ExamResultDocument[]> {
     return this.examResultModel
       .find({ student: studentId, course: courseId, isSubmitted: true })
-      .populate('exam', 'title type duration')
+      .populate('exam', 'title type duration showResults')
       .sort({ submittedAt: -1 })
       .exec();
+  }
+
+  /**
+   * Get roster stats for a list of student IDs.
+   * Returns average score and exam count per student in a single aggregation.
+   */
+  async getRosterStats(
+    studentIds: string[],
+  ): Promise<{ studentId: string; avgScore: number; examCount: number }[]> {
+    if (studentIds.length === 0) return [];
+
+    const stats = await this.examResultModel.aggregate([
+      {
+        $match: {
+          student: { $in: studentIds.map((id) => new Types.ObjectId(id)) },
+          isSubmitted: true,
+          totalPoints: { $gt: 0 },
+        },
+      },
+      {
+        $project: {
+          student: 1,
+          pct: {
+            $multiply: [{ $divide: ['$score', '$totalPoints'] }, 100],
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$student',
+          avgScore: { $avg: '$pct' },
+          examCount: { $sum: 1 },
+        },
+      },
+    ]);
+
+    return stats.map((s: any) => ({
+      studentId: s._id.toString(),
+      avgScore: Math.round((s.avgScore ?? 0) * 10) / 10,
+      examCount: s.examCount,
+    }));
   }
 }

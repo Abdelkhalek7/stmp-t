@@ -32,7 +32,7 @@ export const examResultsService = {
   // Get results by exam (for teachers)
   async getByExam(examId: string): Promise<ExamResult[]> {
     const response = await api.get<ExamResult[]>(
-      `/exam-results/exam/${examId}`
+      `/exam-results/exam/${examId}`,
     );
     return response.data;
   },
@@ -40,7 +40,7 @@ export const examResultsService = {
   // Get results by student (for teachers/admins)
   async getByStudent(studentId: string): Promise<ExamResult[]> {
     const response = await api.get<ExamResult[]>(
-      `/exam-results/student/${studentId}`
+      `/exam-results/student/${studentId}`,
     );
     return response.data;
   },
@@ -48,6 +48,16 @@ export const examResultsService = {
   // Get single result
   async getById(id: string): Promise<ExamResult> {
     const response = await api.get<ExamResult>(`/exam-results/${id}`);
+    return response.data;
+  },
+
+  // Get roster stats for multiple students (batch)
+  async getRosterStats(
+    studentIds: string[],
+  ): Promise<{ studentId: string; avgScore: number; examCount: number }[]> {
+    const response = await api.post<
+      { studentId: string; avgScore: number; examCount: number }[]
+    >("/exam-results/roster-stats", { studentIds });
     return response.data;
   },
 };

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -11,22 +11,58 @@ import {
   Loader2,
   AlertCircle,
   GraduationCap,
-  Mail,
   RefreshCw,
+  Hash,
 } from "lucide-react";
 import { usersService } from "@/services";
+import { examResultsService } from "@/services/exam-results.service";
 import type { User } from "@/types";
 import { StudentProfile } from "./StudentProfile";
-
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 
 interface MyStudentsProps {
   onBack: () => void;
 }
 
+/** Map academic year number to a readable label. */
+function getAcademicLevel(year?: number): { label: string; color: string } {
+  if (!year)
+    return {
+      label: "N/A",
+      color: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
+    };
+  const colors: Record<number, string> = {
+    1: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400",
+    2: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400",
+    3: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400",
+    4: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400",
+    5: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/40 dark:text-fuchsia-400",
+    6: "bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-400",
+  };
+  return {
+    label: `Year ${year}`,
+    color:
+      colors[year] ||
+      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400",
+  };
+}
+
+/** Generate a stable pseudo-random 4-digit ID from a string seed. */
+function stableId(seed: string): string {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = (h * 31 + seed.charCodeAt(i)) | 0;
+  }
+  const num = 1000 + Math.abs(h % 9000);
+  return `#${num}`;
+}
+
+type StatsMap = Record<string, { avgScore: number; examCount: number }>;
+
 export function MyStudents({ onBack }: MyStudentsProps) {
   const { workspace } = useWorkspace();
   const [students, setStudents] = useState<User[]>([]);
+  const [statsMap, setStatsMap] = useState<StatsMap>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -36,12 +72,24 @@ export function MyStudents({ onBack }: MyStudentsProps) {
     try {
       setLoading(true);
       setError(null);
-      const data = await usersService.getMyStudents(workspace.year, workspace.term);
-      setStudents(data);
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message || "Failed to load students"
+      const data = await usersService.getMyStudents(
+        workspace.year,
+        workspace.term,
       );
+      setStudents(data);
+
+      // Fetch roster stats in one batch call
+      if (data.length > 0) {
+        const ids = data.map((s) => s._id);
+        const stats = await examResultsService.getRosterStats(ids);
+        const map: StatsMap = {};
+        for (const s of stats) {
+          map[s.studentId] = { avgScore: s.avgScore, examCount: s.examCount };
+        }
+        setStatsMap(map);
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Failed to load students");
     } finally {
       setLoading(false);
     }
@@ -51,10 +99,14 @@ export function MyStudents({ onBack }: MyStudentsProps) {
     fetchStudents();
   }, [fetchStudents]);
 
-  const filteredStudents = students.filter(
-    (s) =>
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredStudents = useMemo(
+    () =>
+      students.filter(
+        (s) =>
+          s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          s.email.toLowerCase().includes(searchQuery.toLowerCase()),
+      ),
+    [students, searchQuery],
   );
 
   if (selectedStudent) {
@@ -68,6 +120,7 @@ export function MyStudents({ onBack }: MyStudentsProps) {
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" onClick={onBack} className="gap-2">
@@ -77,10 +130,11 @@ export function MyStudents({ onBack }: MyStudentsProps) {
           <div>
             <h2 className="text-xl md:text-2xl font-bold flex items-center gap-2">
               <Users className="h-6 w-6 text-primary" />
-              My Students
+              Student Roster
             </h2>
             <p className="text-muted-foreground text-sm">
-              Students assigned to you by the admin
+              {students.length} student{students.length !== 1 && "s"} assigned
+              to you
             </p>
           </div>
         </div>
@@ -110,7 +164,7 @@ export function MyStudents({ onBack }: MyStudentsProps) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search students..."
+              placeholder="Search students by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -138,39 +192,104 @@ export function MyStudents({ onBack }: MyStudentsProps) {
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-0 shadow-lg">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              {filteredStudents.length} student(s)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y">
-              {filteredStudents.map((student) => (
-                <div
-                  key={student._id}
-                  onClick={() => setSelectedStudent(student)}
-                  className="flex items-center gap-4 p-4 hover:bg-muted/50 cursor-pointer transition-colors"
-                >
-                  <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
-                    <GraduationCap className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm md:text-base truncate">
-                      {student.name}
-                    </p>
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                      <Mail className="h-3.5 w-3.5" />
-                      <span className="truncate">{student.email}</span>
-                    </div>
-                  </div>
-                  <Badge variant="outline" className="capitalize shrink-0">
-                    {student.role}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </CardContent>
+        <Card className="border-0 shadow-lg overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">
+                    ID
+                  </th>
+                  <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">
+                    Student
+                  </th>
+                  <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">
+                    Avg Score
+                  </th>
+                  <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">
+                    Academic Level
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {filteredStudents.map((student) => {
+                  const stat = statsMap[student._id];
+                  const avg = stat ? stat.avgScore : null;
+                  const level = getAcademicLevel(student.year);
+                  const id = stableId(student._id);
+
+                  return (
+                    <tr
+                      key={student._id}
+                      onClick={() => setSelectedStudent(student)}
+                      className="hover:bg-muted/50 cursor-pointer transition-colors group"
+                    >
+                      {/* ID */}
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
+                          <Hash className="h-3 w-3" />
+                          {id}
+                        </span>
+                      </td>
+
+                      {/* Student Name */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="h-8 w-8 rounded-full bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 text-white font-semibold text-xs">
+                            {student.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-sm truncate group-hover:text-primary transition-colors">
+                              {student.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {student.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Avg Score */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3 min-w-30">
+                          <div className="flex-1">
+                            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  avg === null
+                                    ? "w-0"
+                                    : avg >= 75
+                                      ? "bg-emerald-500"
+                                      : avg >= 60
+                                        ? "bg-amber-500"
+                                        : "bg-red-500"
+                                }`}
+                                style={{
+                                  width: avg !== null ? `${avg}%` : "0%",
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <span className="text-sm font-semibold tabular-nums w-10 text-right">
+                            {avg !== null ? `${avg}%` : "\u2014"}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Level */}
+                      <td className="px-4 py-3">
+                        <Badge
+                          className={`text-xs font-medium px-2.5 py-0.5 border-0 ${level.color}`}
+                        >
+                          {level.label}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
     </div>

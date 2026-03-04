@@ -111,6 +111,18 @@ export class ExamResultsController {
     return this.examResultsService.findByStudent(studentId);
   }
 
+  @Post('roster-stats')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'Get roster stats for multiple students (Teacher/Admin)',
+    description:
+      'Returns average score and exam count for a batch of student IDs',
+  })
+  @ApiResponse({ status: 200, description: 'Student roster stats' })
+  getRosterStats(@Body() body: { studentIds: string[] }) {
+    return this.examResultsService.getRosterStats(body.studentIds);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get result by ID' })
   @ApiParam({ name: 'id', description: 'Exam Result ID (MongoDB ObjectId)' })
