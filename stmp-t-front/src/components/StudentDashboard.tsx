@@ -56,7 +56,7 @@ export function StudentDashboard() {
         setError(
           err?.response?.data?.message ||
             err?.message ||
-            "Failed to load dashboard data"
+            "Failed to load dashboard data",
         );
       } finally {
         setLoading(false);
@@ -83,11 +83,11 @@ export function StudentDashboard() {
 
   // Determine which exams are available and which are completed
   const completedExamIds = new Set(
-    results.map((r) => (typeof r.exam === "string" ? r.exam : r.exam?._id))
+    results.map((r) => (typeof r.exam === "string" ? r.exam : r.exam?._id)),
   );
 
   const availableExams = exams.filter(
-    (exam) => !completedExamIds.has(exam._id)
+    (exam) => !completedExamIds.has(exam._id),
   );
   const completedResults = results;
 
@@ -271,7 +271,7 @@ export function StudentDashboard() {
                           <Clock className="h-3.5 w-3.5" />
                           Submitted:{" "}
                           {new Date(
-                            result.submittedAt || result.updatedAt
+                            result.submittedAt || result.updatedAt,
                           ).toLocaleDateString()}
                         </p>
                       </div>

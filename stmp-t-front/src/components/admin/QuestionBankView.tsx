@@ -35,7 +35,7 @@ export function QuestionBankView() {
   // Get unique master tags for filter
   const masterTags = useMemo(() => {
     const uniqueTags = new Set(
-      questions.map((q) => q.masterTag).filter(Boolean)
+      questions.map((q) => q.masterTag).filter(Boolean),
     );
     return ["All", ...Array.from(uniqueTags)];
   }, [questions]);
@@ -63,7 +63,7 @@ export function QuestionBankView() {
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedQuestions = filteredQuestions.slice(
     startIndex,
-    startIndex + ITEMS_PER_PAGE
+    startIndex + ITEMS_PER_PAGE,
   );
 
   const getLevelColor = (level: string) => {

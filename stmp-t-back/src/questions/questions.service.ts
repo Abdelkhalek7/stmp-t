@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import {
-  QuestionBank,
-  QuestionDocument,
-} from './schemas/question.schema';
+import { QuestionBank, QuestionDocument } from './schemas/question.schema';
 import { ExamCategory, ExamLevel } from '../exams/schemas/exam.schema';
 
 export interface QuestionFilter {
@@ -79,7 +76,11 @@ export class QuestionsService {
     // Apply category filter (grammar or vocabulary based on masterTag/mainTag)
     if (filter.category && filter.category !== ExamCategory.BOTH) {
       //  masterTag contains category info
-      query.$or = [{ masterTag: { $regex: categoryRegex(filter.category), $options: 'i' } }];
+      query.$or = [
+        {
+          masterTag: { $regex: categoryRegex(filter.category), $options: 'i' },
+        },
+      ];
     }
 
     // Apply year/term/units/chapters filters

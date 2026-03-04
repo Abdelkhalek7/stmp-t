@@ -166,11 +166,13 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
-  teacher?: {
-    _id: string;
-    name: string;
-    email: string;
-  } | string;
+  teacher?:
+    | {
+        _id: string;
+        name: string;
+        email: string;
+      }
+    | string;
   courses?: string[];
   year?: number;
   term?: number;

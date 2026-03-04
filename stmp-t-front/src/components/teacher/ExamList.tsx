@@ -41,7 +41,7 @@ export function ExamList({ onBack }: ExamListProps) {
   const { workspace } = useWorkspace();
   const { exams, loading, error, refetch } = useExams(
     workspace.year,
-    workspace.term
+    workspace.term,
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -57,10 +57,10 @@ export function ExamList({ onBack }: ExamListProps) {
   const [myStudents, setMyStudents] = useState<User[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [assignedStudentIds, setAssignedStudentIds] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
 
   // Fetch students when assign modal opens
@@ -98,7 +98,7 @@ export function ExamList({ onBack }: ExamListProps) {
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedExams = filteredExams.slice(
     startIndex,
-    startIndex + ITEMS_PER_PAGE
+    startIndex + ITEMS_PER_PAGE,
   );
 
   const getStatusColor = (status: string) => {
@@ -171,7 +171,7 @@ export function ExamList({ onBack }: ExamListProps) {
       refetch();
     } catch (err: any) {
       setActionError(
-        err?.response?.data?.message || "Failed to toggle result visibility"
+        err?.response?.data?.message || "Failed to toggle result visibility",
       );
     } finally {
       setActionLoading(null);
@@ -186,10 +186,10 @@ export function ExamList({ onBack }: ExamListProps) {
     try {
       // Compute who to add and who to remove
       const toAdd = [...selectedStudentIds].filter(
-        (id) => !assignedStudentIds.has(id)
+        (id) => !assignedStudentIds.has(id),
       );
       const toRemove = [...assignedStudentIds].filter(
-        (id) => !selectedStudentIds.has(id)
+        (id) => !selectedStudentIds.has(id),
       );
 
       if (toAdd.length > 0) {
@@ -207,7 +207,7 @@ export function ExamList({ onBack }: ExamListProps) {
       refetch();
     } catch (err: any) {
       setActionError(
-        err?.response?.data?.message || "Failed to update assignments"
+        err?.response?.data?.message || "Failed to update assignments",
       );
     } finally {
       setActionLoading(null);
@@ -420,7 +420,7 @@ export function ExamList({ onBack }: ExamListProps) {
                             {question.level && (
                               <Badge
                                 className={`text-xs ${getLevelColor(
-                                  question.level
+                                  question.level,
                                 )}`}
                               >
                                 {question.level}
@@ -486,7 +486,7 @@ export function ExamList({ onBack }: ExamListProps) {
                       className="text-xs"
                       onClick={() =>
                         setSelectedStudentIds(
-                          new Set(myStudents.map((s) => s._id))
+                          new Set(myStudents.map((s) => s._id)),
                         )
                       }
                     >

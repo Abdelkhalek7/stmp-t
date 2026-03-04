@@ -71,7 +71,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
 
   // Unit selection for customised exams
   const [unitSelections, setUnitSelections] = useState<UnitSelection[]>(
-    unitRange.map((u) => ({ unit: u, grammar: false, vocabulary: false }))
+    unitRange.map((u) => ({ unit: u, grammar: false, vocabulary: false })),
   );
 
   // Chapter selection for customised exams
@@ -94,14 +94,19 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
   // Student assignment state
   const [myStudents, setMyStudents] = useState<User[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [showStudentPicker, setShowStudentPicker] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
 
   // API hooks
   const { createExam, error: createError } = useCreateExam();
-  const { stats: questionStats, loading: statsLoading } = useQuestionStats(workspace.year, workspace.term);
+  const { stats: questionStats, loading: statsLoading } = useQuestionStats(
+    workspace.year,
+    workspace.term,
+  );
 
   // Fetch teacher's students when completion screen shows
   useEffect(() => {
@@ -123,7 +128,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
 
   /** How many units are currently checked (grammar OR vocabulary or both) */
   const activeUnitCount = unitSelections.filter(
-    (s) => s.grammar || s.vocabulary
+    (s) => s.grammar || s.vocabulary,
   ).length;
 
   /** Determine 'category' for the API from what's selected */
@@ -161,19 +166,13 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
 
   // ── Auto-advance: when user makes a selection, go to next step ─
 
-  const autoAdvance = useCallback(
-    (nextStep: number, delay = 350) => {
-      setTimeout(() => setStep(nextStep), delay);
-    },
-    []
-  );
+  const autoAdvance = useCallback((nextStep: number, delay = 350) => {
+    setTimeout(() => setStep(nextStep), delay);
+  }, []);
 
   // ── Toggle unit checkbox ─────────────────────────────────────
 
-  const toggleUnit = (
-    unitNum: number,
-    field: "grammar" | "vocabulary"
-  ) => {
+  const toggleUnit = (unitNum: number, field: "grammar" | "vocabulary") => {
     setUnitSelections((prev) => {
       const copy = prev.map((s) => ({ ...s }));
       const idx = copy.findIndex((s) => s.unit === unitNum);
@@ -215,7 +214,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
     setApiError(null);
 
     const interval = setInterval(() => {
-      setGenerationProgress((prev) => (prev >= 90 ? 90 : prev + Math.random() * 10 + 3));
+      setGenerationProgress((prev) =>
+        prev >= 90 ? 90 : prev + Math.random() * 10 + 3,
+      );
     }, 200);
 
     try {
@@ -279,7 +280,12 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
     return (
       <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={onBack} className="rounded-full">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            className="rounded-full"
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
@@ -323,14 +329,16 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                       createdExam.level === "easy"
                         ? "bg-green-100 text-green-700 border-green-200"
                         : createdExam.level === "medium"
-                        ? "bg-amber-100 text-amber-700 border-amber-200"
-                        : createdExam.level === "hard"
-                        ? "bg-red-100 text-red-700 border-red-200"
-                        : "bg-purple-100 text-purple-700 border-purple-200"
+                          ? "bg-amber-100 text-amber-700 border-amber-200"
+                          : createdExam.level === "hard"
+                            ? "bg-red-100 text-red-700 border-red-200"
+                            : "bg-purple-100 text-purple-700 border-purple-200"
                     }`}
                   >
                     <Target className="h-3 w-3 mr-1" />
-                    {createdExam.level === "all" ? "All Levels" : createdExam.level}
+                    {createdExam.level === "all"
+                      ? "All Levels"
+                      : createdExam.level}
                   </Badge>
                 </div>
               </div>
@@ -346,7 +354,8 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                 <FileText className="h-4 w-4 mr-2" />
                 {showQuestions ? "Hide Questions" : "View Questions"}
               </Button>
-              <Button className="bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/25 px-6"
+              <Button
+                className="bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg shadow-emerald-500/25 px-6"
                 onClick={() => setShowStudentPicker(true)}
               >
                 <GraduationCap className="h-4 w-4 mr-2" />
@@ -364,93 +373,104 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
         </Card>
 
         {/* Questions Preview */}
-        {showQuestions && createdExam.questions && createdExam.questions.length > 0 && (
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Exam Questions ({createdExam.questions.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
-                {createdExam.questions.map((question, index) => (
-                  <Card key={index} className="border">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <span className="shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium">
-                          {index + 1}
-                        </span>
-                        <div className="flex-1">
-                          <p className="font-medium mb-2">{question.text}</p>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-                            {["a", "b", "c", "d"].map((opt) => {
-                              const key = `option${opt.toUpperCase()}` as keyof typeof question;
-                              return (
-                                <div
-                                  key={opt}
-                                  className={`p-2 rounded ${
-                                    question.correctAnswer?.toLowerCase() === opt.toLowerCase()
-                                      ? "bg-green-100 dark:bg-green-900/30"
-                                      : "bg-muted/50"
+        {showQuestions &&
+          createdExam.questions &&
+          createdExam.questions.length > 0 && (
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Exam Questions ({createdExam.questions.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                  {createdExam.questions.map((question, index) => (
+                    <Card key={index} className="border">
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          <span className="shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium">
+                            {index + 1}
+                          </span>
+                          <div className="flex-1">
+                            <p className="font-medium mb-2">{question.text}</p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                              {["a", "b", "c", "d"].map((opt) => {
+                                const key =
+                                  `option${opt.toUpperCase()}` as keyof typeof question;
+                                return (
+                                  <div
+                                    key={opt}
+                                    className={`p-2 rounded ${
+                                      question.correctAnswer?.toLowerCase() ===
+                                      opt.toLowerCase()
+                                        ? "bg-green-100 dark:bg-green-900/30"
+                                        : "bg-muted/50"
+                                    }`}
+                                  >
+                                    <span className="font-medium">
+                                      {opt.toUpperCase()}:
+                                    </span>{" "}
+                                    {question[key] as string}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="mt-2 flex gap-2">
+                              {question.masterTag && (
+                                <Badge variant="outline" className="text-xs">
+                                  {question.masterTag}
+                                </Badge>
+                              )}
+                              {question.mainTag && (
+                                <Badge variant="outline" className="text-xs">
+                                  {question.mainTag}
+                                </Badge>
+                              )}
+                              {question.preTag && (
+                                <Badge variant="outline" className="text-xs">
+                                  {question.preTag}
+                                </Badge>
+                              )}
+                              {question.subTag && (
+                                <Badge variant="outline" className="text-xs">
+                                  {question.subTag}
+                                </Badge>
+                              )}
+                              {question.level && (
+                                <Badge
+                                  variant="outline"
+                                  className={`text-xs ${
+                                    question.level === "easy" ||
+                                    question.level === "beginner"
+                                      ? "text-green-600"
+                                      : question.level === "medium" ||
+                                          question.level === "intermediate"
+                                        ? "text-amber-600"
+                                        : "text-red-600"
                                   }`}
                                 >
-                                  <span className="font-medium">{opt.toUpperCase()}:</span>{" "}
-                                  {question[key] as string}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          <div className="mt-2 flex gap-2">
-                            {question.masterTag && (
-                              <Badge variant="outline" className="text-xs">
-                                {question.masterTag}
-                              </Badge>
-                            )}
-                            {question.mainTag && (
-                              <Badge variant="outline" className="text-xs">
-                                {question.mainTag}
-                              </Badge>
-                            )}
-                            {question.preTag && (
-                              <Badge variant="outline" className="text-xs">
-                                {question.preTag}
-                              </Badge>
-                            )}
-                            {question.subTag && (
-                              <Badge variant="outline" className="text-xs">
-                                {question.subTag}
-                              </Badge>
-                            )}
-                            {question.level && (
-                              <Badge
-                                variant="outline"
-                                className={`text-xs ${
-                                  question.level === "easy" || question.level === "beginner"
-                                    ? "text-green-600"
-                                    : question.level === "medium" || question.level === "intermediate"
-                                    ? "text-amber-600"
-                                    : "text-red-600"
-                                }`}
-                              >
-                                {question.level}
-                              </Badge>
-                            )}
-                            {question.chapter && (
-                              <Badge variant="outline" className="text-xs text-indigo-600 border-indigo-200">
-                                Ch {question.chapter}
-                              </Badge>
-                            )}
+                                  {question.level}
+                                </Badge>
+                              )}
+                              {question.chapter && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-xs text-indigo-600 border-indigo-200"
+                                >
+                                  Ch {question.chapter}
+                                </Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
         {/* Student Picker Modal */}
         {showStudentPicker && (
@@ -459,7 +479,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
               <CardHeader className="flex flex-row items-center justify-between pb-2 shrink-0">
                 <CardTitle className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-primary" />
-                  {publishSuccess ? "Published Successfully!" : "Assign Exam to Students"}
+                  {publishSuccess
+                    ? "Published Successfully!"
+                    : "Assign Exam to Students"}
                 </CardTitle>
                 <Button
                   variant="ghost"
@@ -510,7 +532,8 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                     {/* Select controls */}
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-muted-foreground">
-                        {selectedStudentIds.size} of {myStudents.length} selected
+                        {selectedStudentIds.size} of {myStudents.length}{" "}
+                        selected
                       </span>
                       <div className="flex gap-2">
                         <Button
@@ -518,7 +541,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                           size="sm"
                           className="text-xs"
                           onClick={() =>
-                            setSelectedStudentIds(new Set(myStudents.map((s) => s._id)))
+                            setSelectedStudentIds(
+                              new Set(myStudents.map((s) => s._id)),
+                            )
                           }
                         >
                           Select All
@@ -563,10 +588,14 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                                 });
                               }}
                             >
-                              {isSelected && <Check className="h-3.5 w-3.5 text-white" />}
+                              {isSelected && (
+                                <Check className="h-3.5 w-3.5 text-white" />
+                              )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium text-sm truncate">{student.name}</p>
+                              <p className="font-medium text-sm truncate">
+                                {student.name}
+                              </p>
                               <p className="text-xs text-muted-foreground truncate">
                                 {student.email}
                               </p>
@@ -602,7 +631,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                             setApiError(
                               err?.response?.data?.message ||
                                 err?.message ||
-                                "Failed to publish exam"
+                                "Failed to publish exam",
                             );
                           } finally {
                             setIsPublishing(false);
@@ -669,11 +698,17 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
               <div className="text-center space-y-2">
                 <p className="text-[#234C6A] font-medium">
                   {generationProgress < 30 && "Querying question bank..."}
-                  {generationProgress >= 30 && generationProgress < 60 && "Selecting questions..."}
-                  {generationProgress >= 60 && generationProgress < 85 && "Balancing difficulty..."}
+                  {generationProgress >= 30 &&
+                    generationProgress < 60 &&
+                    "Selecting questions..."}
+                  {generationProgress >= 60 &&
+                    generationProgress < 85 &&
+                    "Balancing difficulty..."}
                   {generationProgress >= 85 && "Finalizing exam..."}
                 </p>
-                <p className="text-sm text-muted-foreground">This may take a few moments</p>
+                <p className="text-sm text-muted-foreground">
+                  This may take a few moments
+                </p>
               </div>
             </div>
           </CardContent>
@@ -701,7 +736,8 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
         <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3 flex items-center gap-2">
           <HelpCircle className="h-4 w-4 text-blue-600" />
           <span className="text-sm text-blue-700 dark:text-blue-300">
-            <strong>{getTotalAvailableQuestions()}</strong> questions available in the question bank
+            <strong>{getTotalAvailableQuestions()}</strong> questions available
+            in the question bank
           </span>
         </div>
       )}
@@ -717,9 +753,12 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="flex-1">
-          <h2 className="text-xl md:text-2xl font-bold text-[#1B3C53]">Create New Exam</h2>
+          <h2 className="text-xl md:text-2xl font-bold text-[#1B3C53]">
+            Create New Exam
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Sec {workspace.year} · Term {workspace.term} — Step {step} of {totalSteps}
+            Sec {workspace.year} · Term {workspace.term} — Step {step} of{" "}
+            {totalSteps}
           </p>
         </div>
       </div>
@@ -740,8 +779,12 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
       {step === 1 && (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
           <div className="text-center mb-6">
-            <h3 className="text-lg font-semibold text-[#1B3C53]">Select Exam Type</h3>
-            <p className="text-sm text-muted-foreground">Choose how you want to create your exam</p>
+            <h3 className="text-lg font-semibold text-[#1B3C53]">
+              Select Exam Type
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Choose how you want to create your exam
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -761,12 +804,16 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                 <div className="flex flex-col items-center text-center space-y-4">
                   <div
                     className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                      examType === "comprehensive" ? "bg-[#234C6A]" : "bg-[#234C6A]/10"
+                      examType === "comprehensive"
+                        ? "bg-[#234C6A]"
+                        : "bg-[#234C6A]/10"
                     }`}
                   >
                     <FileText
                       className={`h-8 w-8 ${
-                        examType === "comprehensive" ? "text-white" : "text-[#234C6A]"
+                        examType === "comprehensive"
+                          ? "text-white"
+                          : "text-[#234C6A]"
                       }`}
                     />
                   </div>
@@ -813,12 +860,16 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                 <div className="flex flex-col items-center text-center space-y-4">
                   <div
                     className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                      examType === "customized" ? "bg-[#234C6A]" : "bg-[#234C6A]/10"
+                      examType === "customized"
+                        ? "bg-[#234C6A]"
+                        : "bg-[#234C6A]/10"
                     }`}
                   >
                     <Settings
                       className={`h-8 w-8 ${
-                        examType === "customized" ? "text-white" : "text-[#234C6A]"
+                        examType === "customized"
+                          ? "text-white"
+                          : "text-[#234C6A]"
                       }`}
                     />
                   </div>
@@ -856,7 +907,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
       {step === 2 && (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
           <div className="text-center mb-6">
-            <h3 className="text-lg font-semibold text-[#1B3C53]">Select Difficulty Level</h3>
+            <h3 className="text-lg font-semibold text-[#1B3C53]">
+              Select Difficulty Level
+            </h3>
             <p className="text-sm text-muted-foreground">
               Choose the difficulty for your exam questions
             </p>
@@ -865,10 +918,38 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {(
               [
-                { key: "easy", label: "Easy", sub: "Basic concepts", icon: Zap, color: "green", dots: [true, false, false] },
-                { key: "medium", label: "Medium", sub: "Balanced mix", icon: Target, color: "amber", dots: [true, true, false] },
-                { key: "hard", label: "Hard", sub: "Advanced level", icon: TrendingUp, color: "red", dots: [true, true, true] },
-                { key: "all", label: "All Levels", sub: "Mixed difficulty", icon: Layers, color: "violet", dots: [true, true, true] },
+                {
+                  key: "easy",
+                  label: "Easy",
+                  sub: "Basic concepts",
+                  icon: Zap,
+                  color: "green",
+                  dots: [true, false, false],
+                },
+                {
+                  key: "medium",
+                  label: "Medium",
+                  sub: "Balanced mix",
+                  icon: Target,
+                  color: "amber",
+                  dots: [true, true, false],
+                },
+                {
+                  key: "hard",
+                  label: "Hard",
+                  sub: "Advanced level",
+                  icon: TrendingUp,
+                  color: "red",
+                  dots: [true, true, true],
+                },
+                {
+                  key: "all",
+                  label: "All Levels",
+                  sub: "Mixed difficulty",
+                  icon: Layers,
+                  color: "violet",
+                  dots: [true, true, true],
+                },
               ] as const
             ).map((d) => (
               <Card
@@ -888,18 +969,26 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                   <div className="flex flex-col items-center text-center space-y-2">
                     <div
                       className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                        difficulty === d.key ? `bg-${d.color}-500` : `bg-${d.color}-100`
+                        difficulty === d.key
+                          ? `bg-${d.color}-500`
+                          : `bg-${d.color}-100`
                       }`}
                     >
                       <d.icon
                         className={`h-6 w-6 ${
-                          difficulty === d.key ? "text-white" : `text-${d.color}-600`
+                          difficulty === d.key
+                            ? "text-white"
+                            : `text-${d.color}-600`
                         }`}
                       />
                     </div>
                     <div>
-                      <h4 className={`font-bold text-${d.color}-700`}>{d.label}</h4>
-                      <p className="text-xs text-muted-foreground mt-1">{d.sub}</p>
+                      <h4 className={`font-bold text-${d.color}-700`}>
+                        {d.label}
+                      </h4>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {d.sub}
+                      </p>
                     </div>
                     <div className="flex gap-1">
                       {d.key === "all" ? (
@@ -920,7 +1009,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                       )}
                     </div>
                     {difficulty === d.key && (
-                      <div className={`flex items-center gap-1 text-${d.color}-600`}>
+                      <div
+                        className={`flex items-center gap-1 text-${d.color}-600`}
+                      >
                         <Check className="h-4 w-4" />
                         <span className="text-sm font-medium">Selected</span>
                       </div>
@@ -937,7 +1028,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
       {step === 3 && examType === "customized" && (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
           <div className="text-center mt-8 mb-4">
-            <h3 className="text-lg font-semibold text-[#1B3C53]">Select Chapters (Novel Questions)</h3>
+            <h3 className="text-lg font-semibold text-[#1B3C53]">
+              Select Chapters (Novel Questions)
+            </h3>
             <p className="text-sm text-muted-foreground">
               Choose up to <strong>3</strong> chapters from the novel.
             </p>
@@ -945,7 +1038,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
 
           <div className="flex items-center justify-between mb-4">
             <Badge
-              variant={chapterSelections.length >= 3 ? "destructive" : "secondary"}
+              variant={
+                chapterSelections.length >= 3 ? "destructive" : "secondary"
+              }
               className="text-sm px-3 py-1"
             >
               {chapterSelections.length} / 3 chapters selected
@@ -964,9 +1059,12 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
           <Card>
             <CardContent className="pt-4">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {Array.from({ length: 6 }, (_, i) => workspace.term === 1 ? i + 1 : i + 7).map((chapterNum) => {
+                {Array.from({ length: 6 }, (_, i) =>
+                  workspace.term === 1 ? i + 1 : i + 7,
+                ).map((chapterNum) => {
                   const isSelected = chapterSelections.includes(chapterNum);
-                  const isDisabled = !isSelected && chapterSelections.length >= 3;
+                  const isDisabled =
+                    !isSelected && chapterSelections.length >= 3;
 
                   return (
                     <div
@@ -975,19 +1073,21 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                         isSelected
                           ? "bg-[#234C6A] text-white border-[#234C6A]"
                           : isDisabled
-                          ? "opacity-50 cursor-not-allowed bg-muted"
-                          : "hover:bg-muted/50"
+                            ? "opacity-50 cursor-not-allowed bg-muted"
+                            : "hover:bg-muted/50"
                       }`}
                       onClick={() => {
                         if (isDisabled && !isSelected) return;
                         setChapterSelections((prev) =>
                           isSelected
                             ? prev.filter((c) => c !== chapterNum)
-                            : [...prev, chapterNum]
+                            : [...prev, chapterNum],
                         );
                       }}
                     >
-                      <span className="font-semibold text-sm">Chapter {chapterNum}</span>
+                      <span className="font-semibold text-sm">
+                        Chapter {chapterNum}
+                      </span>
                     </div>
                   );
                 })}
@@ -996,7 +1096,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
           </Card>
 
           <div className="text-center mb-4">
-            <h3 className="text-lg font-semibold text-[#1B3C53]">Select Units & Categories</h3>
+            <h3 className="text-lg font-semibold text-[#1B3C53]">
+              Select Units & Categories
+            </h3>
             <p className="text-sm text-muted-foreground">
               Choose up to <strong>{MAX_CUSTOM_UNITS}</strong> units. Check{" "}
               <em>Grammar</em>, <em>Vocabulary</em>, or both for each.
@@ -1006,7 +1108,11 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
           {/* Active count badge */}
           <div className="flex items-center justify-between">
             <Badge
-              variant={activeUnitCount >= MAX_CUSTOM_UNITS ? "destructive" : "secondary"}
+              variant={
+                activeUnitCount >= MAX_CUSTOM_UNITS
+                  ? "destructive"
+                  : "secondary"
+              }
               className="text-sm px-3 py-1"
             >
               {activeUnitCount} / {MAX_CUSTOM_UNITS} units selected
@@ -1017,7 +1123,11 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
               className="text-xs"
               onClick={() =>
                 setUnitSelections((prev) =>
-                  prev.map((s) => ({ ...s, grammar: false, vocabulary: false }))
+                  prev.map((s) => ({
+                    ...s,
+                    grammar: false,
+                    vocabulary: false,
+                  })),
                 )
               }
             >
@@ -1032,13 +1142,18 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                 {unitRange.map((unitNum) => {
                   const sel = unitSelections.find((s) => s.unit === unitNum);
                   const isActive = sel ? sel.grammar || sel.vocabulary : false;
-                  const isDisabled = !isActive && activeUnitCount >= MAX_CUSTOM_UNITS;
+                  const isDisabled =
+                    !isActive && activeUnitCount >= MAX_CUSTOM_UNITS;
 
                   return (
                     <div
                       key={unitNum}
                       className={`flex items-center justify-between py-3.5 px-2 rounded-md transition-colors ${
-                        isActive ? "bg-[#234C6A]/5" : isDisabled ? "opacity-40" : ""
+                        isActive
+                          ? "bg-[#234C6A]/5"
+                          : isDisabled
+                            ? "opacity-40"
+                            : ""
                       }`}
                     >
                       {/* Unit label */}
@@ -1052,7 +1167,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                         >
                           {unitNum}
                         </div>
-                        <span className="font-semibold text-sm">Unit {unitNum}</span>
+                        <span className="font-semibold text-sm">
+                          Unit {unitNum}
+                        </span>
                       </div>
 
                       {/* Checkboxes */}
@@ -1060,7 +1177,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                         {/* Vocabulary */}
                         <label
                           className={`flex items-center gap-2 cursor-pointer select-none ${
-                            isDisabled && !sel?.vocabulary ? "pointer-events-none" : ""
+                            isDisabled && !sel?.vocabulary
+                              ? "pointer-events-none"
+                              : ""
                           }`}
                         >
                           <div
@@ -1071,15 +1190,21 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                             }`}
                             onClick={() => toggleUnit(unitNum, "vocabulary")}
                           >
-                            {sel?.vocabulary && <Check className="h-3.5 w-3.5 text-white" />}
+                            {sel?.vocabulary && (
+                              <Check className="h-3.5 w-3.5 text-white" />
+                            )}
                           </div>
-                          <span className="text-sm font-medium text-purple-700">Vocabulary</span>
+                          <span className="text-sm font-medium text-purple-700">
+                            Vocabulary
+                          </span>
                         </label>
 
                         {/* Grammar */}
                         <label
                           className={`flex items-center gap-2 cursor-pointer select-none ${
-                            isDisabled && !sel?.grammar ? "pointer-events-none" : ""
+                            isDisabled && !sel?.grammar
+                              ? "pointer-events-none"
+                              : ""
                           }`}
                         >
                           <div
@@ -1090,9 +1215,13 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                             }`}
                             onClick={() => toggleUnit(unitNum, "grammar")}
                           >
-                            {sel?.grammar && <Check className="h-3.5 w-3.5 text-white" />}
+                            {sel?.grammar && (
+                              <Check className="h-3.5 w-3.5 text-white" />
+                            )}
                           </div>
-                          <span className="text-sm font-medium text-[#234C6A]">Grammar</span>
+                          <span className="text-sm font-medium text-[#234C6A]">
+                            Grammar
+                          </span>
                         </label>
                       </div>
                     </div>
@@ -1122,8 +1251,12 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
       {step === configStep && (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
           <div className="text-center mb-6">
-            <h3 className="text-lg font-semibold text-[#1B3C53]">Configure Exam</h3>
-            <p className="text-sm text-muted-foreground">Set the final details for your exam</p>
+            <h3 className="text-lg font-semibold text-[#1B3C53]">
+              Configure Exam
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Set the final details for your exam
+            </p>
           </div>
 
           <Card>
@@ -1154,7 +1287,10 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="questions" className="flex items-center gap-2">
+                  <Label
+                    htmlFor="questions"
+                    className="flex items-center gap-2"
+                  >
                     <HelpCircle className="h-4 w-4" />
                     Questions
                   </Label>
@@ -1168,7 +1304,10 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="novelQuestions" className="flex items-center gap-2">
+                  <Label
+                    htmlFor="novelQuestions"
+                    className="flex items-center gap-2"
+                  >
                     <Layers className="h-4 w-4" />
                     Novel Questions
                   </Label>
@@ -1195,7 +1334,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                   </div>
                   <div>
                     <span className="text-muted-foreground">Type:</span>
-                    <span className="ml-2 font-medium capitalize">{examType}</span>
+                    <span className="ml-2 font-medium capitalize">
+                      {examType}
+                    </span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Difficulty:</span>
@@ -1208,7 +1349,9 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                       <div>
                         <span className="text-muted-foreground">Category:</span>
                         <span className="ml-2 font-medium capitalize">
-                          {deriveCategory() === "both" ? "Grammar & Vocab" : deriveCategory()}
+                          {deriveCategory() === "both"
+                            ? "Grammar & Vocab"
+                            : deriveCategory()}
                         </span>
                       </div>
                       <div>
@@ -1221,9 +1364,13 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                         </span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Novel Chapters:</span>
+                        <span className="text-muted-foreground">
+                          Novel Chapters:
+                        </span>
                         <span className="ml-2 font-medium">
-                          {chapterSelections.length > 0 ? chapterSelections.join(", ") : "None"}
+                          {chapterSelections.length > 0
+                            ? chapterSelections.join(", ")
+                            : "None"}
                         </span>
                       </div>
                       <div>

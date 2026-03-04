@@ -105,7 +105,7 @@ export function useQuestionStatsFromBank() {
   // Helper to get questions by category
   const getByCategory = (category: string) => {
     return stats.find((s) =>
-      s._id?.toLowerCase().includes(category.toLowerCase())
+      s._id?.toLowerCase().includes(category.toLowerCase()),
     );
   };
 
@@ -113,18 +113,21 @@ export function useQuestionStatsFromBank() {
   const getByLevel = (level: string) => {
     // Map equivalent level names
     const equivalents: Record<string, string[]> = {
-      easy: ['easy', 'beginner'],
-      beginner: ['easy', 'beginner'],
-      medium: ['medium', 'intermediate'],
-      intermediate: ['medium', 'intermediate'],
-      hard: ['hard', 'advanced'],
-      advanced: ['hard', 'advanced'],
+      easy: ["easy", "beginner"],
+      beginner: ["easy", "beginner"],
+      medium: ["medium", "intermediate"],
+      intermediate: ["medium", "intermediate"],
+      hard: ["hard", "advanced"],
+      advanced: ["hard", "advanced"],
     };
     const targets = equivalents[level.toLowerCase()] || [level.toLowerCase()];
     return stats.reduce((sum, s) => {
-      return sum + s.levels
-        .filter((l) => targets.includes(l.level?.toLowerCase()))
-        .reduce((acc, l) => acc + l.count, 0);
+      return (
+        sum +
+        s.levels
+          .filter((l) => targets.includes(l.level?.toLowerCase()))
+          .reduce((acc, l) => acc + l.count, 0)
+      );
     }, 0);
   };
 
