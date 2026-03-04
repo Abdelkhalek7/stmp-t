@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Calendar,
   Eye,
+  EyeOff,
   ChevronLeft,
   ChevronRight,
   Loader2,
@@ -38,7 +39,10 @@ const ITEMS_PER_PAGE = 6;
 
 export function ExamList({ onBack }: ExamListProps) {
   const { workspace } = useWorkspace();
-  const { exams, loading, error, refetch } = useExams(workspace.year, workspace.term);
+  const { exams, loading, error, refetch } = useExams(
+    workspace.year,
+    workspace.term
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "draft" | "published" | "active" | "completed"
@@ -113,12 +117,15 @@ export function ExamList({ onBack }: ExamListProps) {
   };
 
   const getLevelColor = (level: string) => {
-    switch (level) {
+    switch (level?.toLowerCase()) {
       case "easy":
+      case "beginner":
         return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400";
       case "medium":
+      case "intermediate":
         return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
       case "hard":
+      case "advanced":
         return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
       default:
         return "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400";
@@ -154,6 +161,22 @@ export function ExamList({ onBack }: ExamListProps) {
   };
 
   // ── Assign students ─────────────────────────
+
+  const handleToggleShowResults = async (exam: Exam) => {
+    setActionLoading(`toggle-${exam._id}`);
+    setActionError(null);
+    try {
+      const updated = await examsService.toggleShowResults(exam._id);
+      setSelectedExam(updated);
+      refetch();
+    } catch (err: any) {
+      setActionError(
+        err?.response?.data?.message || "Failed to toggle result visibility"
+      );
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const handleSaveAssignment = async () => {
     if (!selectedExam) return;
@@ -271,6 +294,32 @@ export function ExamList({ onBack }: ExamListProps) {
                   </Button>
                 </>
               )}
+
+              {/* Toggle show results for students */}
+              {selectedExam.status !== "draft" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleToggleShowResults(selectedExam)}
+                  disabled={actionLoading === `toggle-${selectedExam._id}`}
+                  className={
+                    selectedExam.showResults
+                      ? "text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                      : "text-gray-700 border-gray-300 hover:bg-gray-50"
+                  }
+                >
+                  {actionLoading === `toggle-${selectedExam._id}` ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : selectedExam.showResults ? (
+                    <Eye className="h-4 w-4 mr-2" />
+                  ) : (
+                    <EyeOff className="h-4 w-4 mr-2" />
+                  )}
+                  {selectedExam.showResults
+                    ? "Results Visible"
+                    : "Results Hidden"}
+                </Button>
+              )}
             </div>
 
             {actionError && (
@@ -333,7 +382,8 @@ export function ExamList({ onBack }: ExamListProps) {
                                 <div
                                   key={opt}
                                   className={`p-2 rounded ${
-                                    question.correctAnswer === opt
+                                    question.correctAnswer?.toLowerCase() ===
+                                    opt.toLowerCase()
                                       ? "bg-green-100 dark:bg-green-900/30"
                                       : "bg-muted/50"
                                   }`}
@@ -453,7 +503,7 @@ export function ExamList({ onBack }: ExamListProps) {
                   </div>
                 </div>
 
-                <div className="divide-y rounded-lg border max-h-[400px] overflow-y-auto">
+                <div className="divide-y rounded-lg border max-h-100 overflow-y-auto">
                   {myStudents.map((student) => {
                     const isSelected = selectedStudentIds.has(student._id);
                     const wasAssigned = assignedStudentIds.has(student._id);
@@ -681,9 +731,7 @@ export function ExamList({ onBack }: ExamListProps) {
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    <span>
-                      {new Date(exam.createdAt).toLocaleDateString()}
-                    </span>
+                    <span>{new Date(exam.createdAt).toLocaleDateString()}</span>
                   </div>
                 </div>
 
@@ -697,6 +745,23 @@ export function ExamList({ onBack }: ExamListProps) {
                   <Badge variant="outline" className="capitalize">
                     {exam.type}
                   </Badge>
+                  {exam.status !== "draft" && (
+                    <Badge
+                      variant="outline"
+                      className={
+                        exam.showResults
+                          ? "text-emerald-600 border-emerald-300"
+                          : "text-gray-500 border-gray-300"
+                      }
+                    >
+                      {exam.showResults ? (
+                        <Eye className="h-3 w-3 mr-1" />
+                      ) : (
+                        <EyeOff className="h-3 w-3 mr-1" />
+                      )}
+                      Results
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="flex gap-2 mt-4 pt-4 border-t">
@@ -799,9 +864,7 @@ export function ExamList({ onBack }: ExamListProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                setCurrentPage((p) => Math.min(totalPages, p + 1))
-              }
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
             >
               <ChevronRight className="h-4 w-4" />

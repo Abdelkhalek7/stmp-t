@@ -66,10 +66,7 @@ export class ExamsController {
       'Get available question counts by level, category, and tags for exam creation planning',
   })
   @ApiResponse({ status: 200, description: 'Question statistics' })
-  getQuestionStats(
-    @Query('year') year?: string,
-    @Query('term') term?: string,
-  ) {
+  getQuestionStats(@Query('year') year?: string, @Query('term') term?: string) {
     return this.examsService.getAvailableQuestionCounts(
       year ? parseInt(year, 10) : undefined,
       term ? parseInt(term, 10) : undefined,
@@ -230,6 +227,22 @@ export class ExamsController {
     @Body() assignDto: AssignStudentsDto,
   ) {
     return this.examsService.unassignStudents(id, assignDto);
+  }
+
+  @Patch(':id/toggle-results')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'Toggle student result visibility',
+    description:
+      'Enable or disable whether students can view their results for this exam.',
+  })
+  @ApiParam({ name: 'id', description: 'Exam ID (MongoDB ObjectId)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Result visibility toggled successfully',
+  })
+  toggleShowResults(@Param('id') id: string) {
+    return this.examsService.toggleShowResults(id);
   }
 
   @Get(':id/assigned-students')

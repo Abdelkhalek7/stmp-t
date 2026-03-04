@@ -18,13 +18,18 @@ import {
 import { examResultsService } from "@/services";
 import type { ExamResult, Exam } from "@/types";
 
-interface ExamResultViewProps {
-  resultId: string;
-  onBack: () => void;
-  isTeacherView?: boolean;
-}
+import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
-export function ExamResultView({ resultId, onBack, isTeacherView }: ExamResultViewProps) {
+export function ExamResultView() {
+  const { id } = useParams<{ id: string }>();
+  const resultId = id as string;
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const isTeacherView = user?.role === "teacher";
+  const onBack = () => navigate(-1);
+
   const [result, setResult] = useState<ExamResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

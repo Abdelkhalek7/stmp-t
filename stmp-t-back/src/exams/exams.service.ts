@@ -134,7 +134,9 @@ export class ExamsService {
       year: q.year,
       term: q.term,
       unit: q.unit,
-      chapter: q.chapter, // Added chapter mapping here
+      chapter: q.chapter,
+      source: q.source,
+      grade: q.grade,
       points: 1,
     }));
 
@@ -166,6 +168,7 @@ export class ExamsService {
 
     return this.examModel
       .find(query)
+      .sort({ createdAt: -1 })
       .populate('course', 'name')
       .populate('createdBy', 'name email')
       .exec();
@@ -186,6 +189,7 @@ export class ExamsService {
   async findByCourse(courseId: string): Promise<ExamDocument[]> {
     return this.examModel
       .find({ course: courseId })
+      .sort({ createdAt: -1 })
       .populate('createdBy', 'name email')
       .exec();
   }
@@ -201,6 +205,7 @@ export class ExamsService {
         startDate: { $lte: now },
         endDate: { $gte: now },
       })
+      .sort({ createdAt: -1 })
       .populate('course', 'name')
       .select('-questions.correctAnswer') // Hide correct answers from students
       .exec();
@@ -212,6 +217,7 @@ export class ExamsService {
         course: courseId,
         status: ExamStatus.COMPLETED,
       })
+      .sort({ createdAt: -1 })
       .populate('course', 'name')
       .exec();
   }
@@ -312,6 +318,8 @@ export class ExamsService {
       term: q.term,
       unit: q.unit,
       chapter: q.chapter,
+      source: q.source,
+      grade: q.grade,
       points: 1, // Default 1 point per question
     }));
 
@@ -341,6 +349,19 @@ export class ExamsService {
     return exam;
   }
 
+  /**
+   * Toggle the showResults flag on an exam.
+   * When false students cannot view their results for this exam.
+   */
+  async toggleShowResults(id: string): Promise<ExamDocument> {
+    const exam = await this.examModel.findById(id).exec();
+    if (!exam) {
+      throw new NotFoundException('Exam not found');
+    }
+    exam.showResults = !exam.showResults;
+    return exam.save();
+  }
+
   // Get available question counts for exam creation UI
   async getAvailableQuestionCounts(year?: number, term?: number): Promise<any> {
     return this.questionsService.getStatsByCategory(year, term);
@@ -354,20 +375,23 @@ export class ExamsService {
   ): Promise<any> {
     // 1. Get ALL of the teacher's exams (no year/term filter — exams may not have these fields)
     const teacherExams = await this.examModel
-      .find({ createdBy: teacherId })
+      .find({ createdBy: teacherId, year, term })
+      .sort({ createdAt: -1 })
       .lean()
       .exec();
     const examIds = teacherExams.map((e) => e._id);
-    console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ examIds:", examIds)
+    // console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ examIds:", examIds)
 
     // 2. Get all submitted results for these exams
     const allResults = await this.examResultModel
-      .find({ exam: { $in: examIds.map((id) => id.toString()) }, isSubmitted: true })
+      .find({
+        exam: { $in: examIds.map((id) => id.toString()) },
+        isSubmitted: true,
+      })
       .populate('student', 'name email')
       .populate('exam', 'title status')
       .lean()
       .exec();
-
 
     // 3. Total assigned students (unique across all exams)
     const allAssignedIds = new Set<string>();
@@ -384,7 +408,7 @@ export class ExamsService {
     const completedExams = teacherExams.filter(
       (e) => e.status === ExamStatus.COMPLETED,
     ).length;
-    console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ completedExams:", completedExams)
+    // console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ completedExams:", completedExams)
 
     // 5. Average score and pass rate across all results
     const avgScore =
@@ -394,7 +418,7 @@ export class ExamsService {
               allResults.length,
           )
         : 0;
-      console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ allResults:", allResults)
+    // console.log("🚀 ~ ExamsService ~ getTeacherDashboardStats ~ allResults:", allResults)
     const passCount = allResults.filter((r) => r.percentage >= 60).length;
     const passRate =
       allResults.length > 0
@@ -524,13 +548,16 @@ export class ExamsService {
         const question = exam.questions[ans.questionIndex];
         if (!question) continue;
 
-        const tag =
-          question.mainTag || question.masterTag || question.preTag || 'Other';
+        const tag = question.mainTag || question.preTag || 'Other';
         if (!tagErrors[tag]) tagErrors[tag] = { wrong: 0, total: 0 };
         tagErrors[tag].total++;
         if (!ans.isCorrect) tagErrors[tag].wrong++;
       }
     }
+    console.log(
+      '🚀 ~ ExamsService ~ getTeacherDashboardStats ~ tagErrors:',
+      tagErrors,
+    );
 
     const weaknessAnalysis = Object.entries(tagErrors)
       .map(([topic, data]) => ({
@@ -698,6 +725,7 @@ export class ExamsService {
         assignedTo: new Types.ObjectId(studentId),
         status: { $in: [ExamStatus.PUBLISHED, ExamStatus.ACTIVE] },
       })
+      .sort({ createdAt: -1 })
       .populate('createdBy', 'name email')
       .populate('course', 'name')
       .select('-questions.correctAnswer')

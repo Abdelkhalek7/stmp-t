@@ -57,13 +57,18 @@ export const examsService = {
   },
 
   // Get question statistics for exam creation
-  async getQuestionStats(year?: number, term?: number): Promise<QuestionStats[]> {
+  async getQuestionStats(
+    year?: number,
+    term?: number
+  ): Promise<QuestionStats[]> {
     const params = new URLSearchParams();
     if (year !== undefined) params.append("year", year.toString());
     if (term !== undefined) params.append("term", term.toString());
 
     const queryString = params.toString() ? `?${params.toString()}` : "";
-    const response = await api.get<QuestionStats[]>(`/exams/question-stats${queryString}`);
+    const response = await api.get<QuestionStats[]>(
+      `/exams/question-stats${queryString}`
+    );
     return response.data;
   },
 
@@ -105,6 +110,12 @@ export const examsService = {
   // Unassign students
   async unassignStudents(id: string, data: AssignStudentsDto): Promise<Exam> {
     const response = await api.post<Exam>(`/exams/${id}/unassign`, data);
+    return response.data;
+  },
+
+  // Toggle showResults flag for an exam
+  async toggleShowResults(id: string): Promise<Exam> {
+    const response = await api.patch<Exam>(`/exams/${id}/toggle-results`);
     return response.data;
   },
 
