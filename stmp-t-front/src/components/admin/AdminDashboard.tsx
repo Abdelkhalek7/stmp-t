@@ -17,7 +17,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-type AdminView = "overview" | "users" | "questions" | "settings";
+import { Routes, Route, useNavigate, useLocation, Navigate } from "react-router-dom";
 
 const navItems = [
   { id: "overview" as const, label: "Overview", icon: LayoutDashboard },
@@ -28,27 +28,20 @@ const navItems = [
 
 export function AdminDashboard() {
   const { logout, user } = useAuth();
-  const [currentView, setCurrentView] = useState<AdminView>("overview");
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const renderContent = () => {
-    switch (currentView) {
-      case "users":
-        return <UserManagement />;
-      case "questions":
-        return <QuestionBankView />;
-      case "settings":
-        return (
-          <div className="flex items-center justify-center h-64">
-            <p className="text-muted-foreground">
-              Settings page coming soon...
-            </p>
-          </div>
-        );
-      default:
-        return <AdminOverview />;
-    }
+  // Helper to determine active nav item since we don't have currentView state anymore
+  const getActiveTab = () => {
+    const path = location.pathname;
+    if (path.includes("/users")) return "users";
+    if (path.includes("/questions")) return "questions";
+    if (path.includes("/settings")) return "settings";
+    return "overview";
   };
+  const currentView = getActiveTab();
+
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -70,7 +63,7 @@ export function AdminDashboard() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setCurrentView(item.id)}
+              onClick={() => navigate(`/admin${item.id === "overview" ? "" : `/${item.id}`}`)}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
                 currentView === item.id
                   ? "bg-primary text-primary-foreground shadow-md"
@@ -150,7 +143,7 @@ export function AdminDashboard() {
             <button
               key={item.id}
               onClick={() => {
-                setCurrentView(item.id);
+                navigate(`/admin${item.id === "overview" ? "" : `/${item.id}`}`);
                 setSidebarOpen(false);
               }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
@@ -227,7 +220,21 @@ export function AdminDashboard() {
         </header>
 
         {/* Page Content */}
-        <main className="p-4 md:p-6 lg:p-8 max-w-7xl">{renderContent()}</main>
+        <main className="p-4 md:p-6 lg:p-8 max-w-7xl">
+          <Routes>
+            <Route path="users" element={<UserManagement />} />
+            <Route path="questions" element={<QuestionBankView />} />
+            <Route path="settings" element={
+              <div className="flex items-center justify-center h-64">
+                <p className="text-muted-foreground">
+                  Settings page coming soon...
+                </p>
+              </div>
+            } />
+            <Route path="" element={<AdminOverview />} />
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Routes>
+        </main>
       </div>
     </div>
   );
