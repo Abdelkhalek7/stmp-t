@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { StudentDashboard } from "./components/StudentDashboard";
 import { TeacherDashboard } from "./components/teacher";
 import { AdminDashboard } from "./components/admin";
@@ -6,81 +6,51 @@ import { Login } from "./components/Login";
 import { ExamTakingScreen } from "./components/ExamTakingScreen";
 import { ExamResultView } from "./components/ExamResultView";
 import { ThemeProvider } from "./components/theme-provider";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { AuthProvider } from "./contexts/AuthContext";
 import { WorkspaceProvider } from "./contexts/WorkspaceContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 
-type View = "dashboard" | "exam" | "result";
-
-function AppContent() {
-  const { isAuthenticated, user } = useAuth();
-  const [currentView, setCurrentView] = useState<View>("dashboard");
-  const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
-
-  if (!isAuthenticated) {
-    return <Login />;
-  }
-
-  // Admin view
-  if (user?.role === "admin") {
-    return <AdminDashboard />;
-  }
-
-  // Teacher view
-  if (user?.role === "teacher") {
-    return <TeacherDashboard />;
-  }
-
-  // Student views
-  if (currentView === "exam" && selectedExamId) {
-    return (
-      <ExamTakingScreen
-        examId={selectedExamId}
-        onFinish={(result) => {
-          setSelectedExamId(result._id); // Re-using state parameter to pass resultId
-          setCurrentView("result");
-        }}
-        onCancel={() => {
-          setSelectedExamId(null);
-          setCurrentView("dashboard");
-        }}
-      />
-    );
-  }
-
-  if (currentView === "result" && selectedExamId) {
-    return (
-      <ExamResultView
-        resultId={selectedExamId}
-        onBack={() => {
-          setSelectedExamId(null);
-          setCurrentView("dashboard");
-        }}
-      />
-    );
-  }
-
+function AppRoutes() {
   return (
-    <StudentDashboard
-      onStartExam={(examId: string) => {
-        setSelectedExamId(examId);
-        setCurrentView("exam");
-      }}
-      onViewResult={(resultId: string) => {
-        setSelectedExamId(resultId);
-        setCurrentView("result");
-      }}
-    />
+    <Routes>
+      <Route path="/login" element={<Login />} />
+
+      {/* Admin Routes */}
+      <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+        <Route path="/admin/*" element={<AdminDashboard />} />
+      </Route>
+
+      {/* Teacher Routes */}
+      <Route element={<ProtectedRoute allowedRoles={["teacher"]} />}>
+        <Route path="/teacher/*" element={<TeacherDashboard />} />
+        <Route path="/teacher/result/:id" element={<ExamResultView />} />
+      </Route>
+
+      {/* Student Routes */}
+      <Route element={<ProtectedRoute allowedRoles={["student"]} />}>
+        <Route path="/student/*" element={<StudentDashboard />} />
+        {/* We can place the taking and result views here, or they can be nested inside StudentDashboard */}
+        <Route path="/student/exam/:id/take" element={<ExamTakingScreen />} />
+        <Route path="/student/exam/:id/result" element={<ExamResultView />} />
+      </Route>
+
+      {/* Default Fallback */}
+      <Route path="/" element={<ProtectedRoute />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
 function App() {
   return (
     <ThemeProvider defaultTheme="system" storageKey="eduportal-theme">
-      <AuthProvider>
-        <WorkspaceProvider>
-          <AppContent />
-        </WorkspaceProvider>
-      </AuthProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <WorkspaceProvider>
+            <AppRoutes />
+          </WorkspaceProvider>
+        </AuthProvider>
+      </BrowserRouter>
     </ThemeProvider>
   );
 }

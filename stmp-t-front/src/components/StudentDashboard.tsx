@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Award,
   CheckCircle2,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,15 +28,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { examsService, examResultsService } from "@/services";
 import type { Exam, ExamResult } from "@/types";
 
-interface StudentDashboardProps {
-  onStartExam: (examId: string) => void;
-  onViewResult?: (resultId: string) => void;
-}
+import { useNavigate } from "react-router-dom";
 
-export function StudentDashboard({
-  onStartExam,
-  onViewResult,
-}: StudentDashboardProps) {
+export function StudentDashboard() {
+  const navigate = useNavigate();
   const { logout, user } = useAuth();
   const [exams, setExams] = useState<Exam[]>([]);
   const [results, setResults] = useState<ExamResult[]>([]);
@@ -58,7 +54,9 @@ export function StudentDashboard({
         setResults(resultsData);
       } catch (err: any) {
         setError(
-          err?.response?.data?.message || err?.message || "Failed to load dashboard data"
+          err?.response?.data?.message ||
+            err?.message ||
+            "Failed to load dashboard data"
         );
       } finally {
         setLoading(false);
@@ -68,12 +66,15 @@ export function StudentDashboard({
   }, []);
 
   const getLevelColor = (level: string) => {
-    switch (level) {
+    switch (level?.toLowerCase()) {
       case "easy":
+      case "beginner":
         return "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400";
       case "medium":
+      case "intermediate":
         return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
       case "hard":
+      case "advanced":
         return "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400";
       default:
         return "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400";
@@ -85,7 +86,9 @@ export function StudentDashboard({
     results.map((r) => (typeof r.exam === "string" ? r.exam : r.exam?._id))
   );
 
-  const availableExams = exams.filter((exam) => !completedExamIds.has(exam._id));
+  const availableExams = exams.filter(
+    (exam) => !completedExamIds.has(exam._id)
+  );
   const completedResults = results;
 
   return (
@@ -207,7 +210,9 @@ export function StudentDashboard({
                       <Button
                         className="w-full font-medium shadow-sm hover:shadow-md transition-all group"
                         size="sm"
-                        onClick={() => onStartExam(exam._id)}
+                        onClick={() =>
+                          navigate(`/student/exam/${exam._id}/take`)
+                        }
                       >
                         Start Exam
                         <ChevronRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -240,12 +245,19 @@ export function StudentDashboard({
               {completedResults.map((result) => {
                 const exam = result.exam as any as Exam;
                 const isPassing = result.percentage >= 60;
+                const canViewResult = exam?.showResults !== false;
 
                 return (
-                  <Card key={result._id} className="overflow-hidden border transition-all hover:shadow-md">
+                  <Card
+                    key={result._id}
+                    className="overflow-hidden border transition-all hover:shadow-md"
+                  >
                     <div className="flex flex-col sm:flex-row items-center p-4 gap-4">
-                      <div className={`shrink-0 h-12 w-12 rounded-full flex items-center justify-center ${
-                          isPassing ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400" : "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
+                      <div
+                        className={`shrink-0 h-12 w-12 rounded-full flex items-center justify-center ${
+                          isPassing
+                            ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
+                            : "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
                         }`}
                       >
                         <Award className="h-6 w-6" />
@@ -257,28 +269,58 @@ export function StudentDashboard({
                         </h3>
                         <p className="text-sm text-muted-foreground flex items-center justify-center sm:justify-start gap-2 mt-1">
                           <Clock className="h-3.5 w-3.5" />
-                          Submitted: {new Date(result.submittedAt || result.updatedAt).toLocaleDateString()}
+                          Submitted:{" "}
+                          {new Date(
+                            result.submittedAt || result.updatedAt
+                          ).toLocaleDateString()}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-6 shrink-0">
-                        <div className="text-center sm:text-right">
-                          <p className={`text-xl font-bold ${isPassing ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-                            {result.percentage}%
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {result.score} / {result.totalPoints} pts
-                          </p>
-                        </div>
+                        {canViewResult ? (
+                          <div className="text-center sm:text-right">
+                            <p
+                              className={`text-xl font-bold ${
+                                isPassing
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-red-600 dark:text-red-400"
+                              }`}
+                            >
+                              {result.percentage}%
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {result.score} / {result.totalPoints} pts
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="text-center sm:text-right">
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
+                              <Lock className="h-3.5 w-3.5" />
+                              Results pending
+                            </p>
+                          </div>
+                        )}
 
-                        {onViewResult && (
+                        {canViewResult ? (
                           <Button
                             variant="outline"
                             size="sm"
                             className="shrink-0"
-                            onClick={() => onViewResult(result._id)}
+                            onClick={() =>
+                              navigate(`/student/exam/${result._id}/result`)
+                            }
                           >
                             View Result
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="shrink-0"
+                            disabled
+                          >
+                            <Lock className="h-3.5 w-3.5 mr-1" />
+                            Locked
                           </Button>
                         )}
                       </div>

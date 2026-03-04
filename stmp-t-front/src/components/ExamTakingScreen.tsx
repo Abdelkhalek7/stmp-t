@@ -8,17 +8,18 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { examsService, examResultsService } from "@/services";
 import type { Exam, ExamResult } from "@/types";
 
-interface ExamTakingScreenProps {
-  examId: string;
-  onFinish: (result: ExamResult) => void;
-  onCancel: () => void;
-}
+import { useParams, useNavigate } from "react-router-dom";
 
-export function ExamTakingScreen({
-  examId,
-  onFinish,
-  onCancel,
-}: ExamTakingScreenProps) {
+export function ExamTakingScreen() {
+  const { id } = useParams<{ id: string }>();
+  const examId = id as string;
+  const navigate = useNavigate();
+
+  const onCancel = useCallback(() => navigate("/student"), [navigate]);
+  const onFinish = useCallback(
+    (result: ExamResult) => navigate(`/student/exam/${result._id}/result`),
+    [navigate]
+  );
   const [exam, setExam] = useState<Exam | null>(null);
   const [loading, setLoading] = useState(true);
   const [startError, setStartError] = useState<string | null>(null);
