@@ -34,6 +34,7 @@ COPY stmp-t-back/package.json ./
 
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV MONGODB_URI=mongodb+srv://stmp-t:Aa654321@cluster0.taf3j.mongodb.net/
 
 EXPOSE 3000
 
