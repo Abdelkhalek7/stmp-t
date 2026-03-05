@@ -1,0 +1,9 @@
+node_modules
+stmp-t-back/node_modules
+stmp-t-back/dist
+stmp-t-front
+*.md
+.git
+.gitignore
+*.xlsx
+api/
