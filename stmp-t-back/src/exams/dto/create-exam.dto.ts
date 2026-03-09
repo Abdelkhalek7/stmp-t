@@ -85,11 +85,11 @@ export class CreateExamDto {
   @ApiProperty({
     example: 30,
     description: 'Number of questions to generate',
-    minimum: 1,
+    minimum: 0,
     maximum: 100,
   })
   @IsNumber()
-  @Min(1)
+  @Min(0)
   @Max(100)
   numberOfQuestions: number;
 

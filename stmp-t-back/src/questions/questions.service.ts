@@ -84,10 +84,26 @@ export class QuestionsService {
     }
 
     // Apply year/term/units/chapters filters
-    if (filter.year) query.year = filter.year;
+    if (filter.year) query.grade = filter.year;
     if (filter.term) query.term = filter.term;
-    if (filter.units && filter.units.length > 0)
-      query.unit = { $in: filter.units };
+    if (filter.units && filter.units.length > 0) {
+      const unitWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+      const unitPatterns = filter.units.filter(u => unitWords[u]).map(u => `unit ${unitWords[u]}`).join('|');
+      
+      const unitCondition = {
+        $or: [
+          { unit: { $in: filter.units } },
+          { mainTag: { $regex: `^(${unitPatterns})$`, $options: 'i' } }
+        ]
+      };
+      
+      if (query.$or) {
+        query.$and = [ { $or: query.$or }, unitCondition ];
+        delete query.$or;
+      } else {
+        query.$or = unitCondition.$or;
+      }
+    }
     if (filter.chapters && filter.chapters.length > 0)
       query.chapter = { $in: filter.chapters };
 
@@ -121,9 +137,26 @@ export class QuestionsService {
       ];
     }
 
-    if (year) query.year = year;
+    if (year) query.grade = year;
     if (term) query.term = term;
-    if (units && units.length > 0) query.unit = { $in: units };
+    if (units && units.length > 0) {
+      const unitWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+      const unitPatterns = units.filter(u => unitWords[u]).map(u => `unit ${unitWords[u]}`).join('|');
+      
+      const unitCondition = {
+        $or: [
+          { unit: { $in: units } },
+          { mainTag: { $regex: `^(${unitPatterns})$`, $options: 'i' } }
+        ]
+      };
+      
+      if (query.$or) {
+        query.$and = [ { $or: query.$or }, unitCondition ];
+        delete query.$or;
+      } else {
+        query.$or = unitCondition.$or;
+      }
+    }
 
     return this.questionModel.aggregate([
       { $match: query },
@@ -144,7 +177,7 @@ export class QuestionsService {
       query.level = levelFilter(level);
     }
 
-    if (year) query.year = year;
+    if (year) query.grade = year;
     if (term) query.term = term;
 
     // For comprehensive, we get a mix of grammar and vocabulary
@@ -181,27 +214,24 @@ export class QuestionsService {
     term?: number,
     chapters?: number[],
   ): Promise<QuestionDocument[]> {
-    const query: any = {};
-    if (year) query.year = year;
+    const query: any = {
+      masterTag: { $regex: 'novel', $options: 'i' }
+    };
+    if (year) query.grade = year;
+    if (term) query.term = term;
 
-    let targetChapters = chapters;
-    if ((!targetChapters || targetChapters.length === 0) && term) {
-      query.term = term;
-      if (term === 1) {
-        targetChapters = [1, 2, 3, 4, 5, 6];
-      } else if (term === 2) {
-        targetChapters = [7, 8, 9, 10, 11, 12];
-      }
-    } else if (term) {
-      query.term = term;
-    }
-
-    if (targetChapters && targetChapters.length > 0) {
-      query.chapter = { $in: targetChapters };
-    } else {
+    if (chapters && chapters.length > 0) {
+      const chapterWords = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+      const subTags = chapters.map(c => `Chapter ${chapterWords[c]}`);
+      
       query.$or = [
-        { masterTag: { $regex: 'novel', $options: 'i' } },
-        { chapter: { $exists: true, $ne: null } },
+        { chapter: { $in: chapters } },
+        { subTag: { $in: subTags } },
+        // Fallback for missing tags just in case
+        { $and: [
+          { subTag: { $exists: false } },
+          { chapter: { $exists: false } }
+        ]}
       ];
     }
 
@@ -226,7 +256,7 @@ export class QuestionsService {
 
   async getStatsByCategory(year?: number, term?: number): Promise<any> {
     const matchStage: any = {};
-    if (year) matchStage.year = year;
+    if (year) matchStage.grade = year;
     if (term) matchStage.term = term;
 
     const pipeline: any[] = [];

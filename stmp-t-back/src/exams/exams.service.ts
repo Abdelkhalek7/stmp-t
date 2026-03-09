@@ -101,7 +101,6 @@ export class ExamsService {
             year,
             term,
             units,
-            chapters,
           },
         );
       }
@@ -284,7 +283,6 @@ export class ExamsService {
             year: exam.year,
             term: exam.term,
             units: exam.units,
-            chapters: exam.chapters,
           },
         );
       }

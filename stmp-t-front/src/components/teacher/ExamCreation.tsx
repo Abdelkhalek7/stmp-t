@@ -204,7 +204,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
   const canGenerate = () =>
     examTitle.trim() !== "" &&
     parseInt(duration) > 0 &&
-    parseInt(questionCount) > 0;
+    (parseInt(questionCount) > 0 || parseInt(numberOfNovelQuestions) > 0);
 
   // ── Handle "Generate Exam" ───────────────────────────────────
 
@@ -232,6 +232,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
       };
 
       // For customised exams, structure customized questions
+      // For customized exams, attach unit/chapter selections
       if (examType === "customized") {
         const active = unitSelections.filter((s) => s.grammar || s.vocabulary);
         if (active.length > 0) {
@@ -240,9 +241,11 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
         if (chapterSelections.length > 0) {
           examData.chapters = chapterSelections;
         }
-        if (parseInt(numberOfNovelQuestions) > 0) {
-          examData.numberOfNovelQuestions = parseInt(numberOfNovelQuestions);
-        }
+      }
+      
+      // Always attach novel questions if requested (for both custom and comprehensive)
+      if (parseInt(numberOfNovelQuestions) > 0) {
+        examData.numberOfNovelQuestions = parseInt(numberOfNovelQuestions);
       }
 
       const result = await createExam(examData);
@@ -1238,7 +1241,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
             </Button>
             <Button
               onClick={() => setStep(4)}
-              disabled={activeUnitCount === 0}
+              disabled={activeUnitCount === 0 && chapterSelections.length === 0}
               className="bg-[#234C6A] hover:bg-[#1B3C53]"
             >
               Continue
@@ -1299,7 +1302,7 @@ export function ExamCreation({ onBack }: ExamCreationProps) {
                     type="number"
                     value={questionCount}
                     onChange={(e) => setQuestionCount(e.target.value)}
-                    min="5"
+                    min="0"
                     max="100"
                   />
                 </div>
