@@ -4,8 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
+import * as XLSX from 'xlsx';
 import { User, UserDocument, UserRole } from './schemas/user.schema';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -20,7 +21,7 @@ export class UsersService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(ExamResult.name)
     private examResultModel: Model<ExamResultDocument>,
-  ) {}
+  ) { }
 
   async create(createUserDto: CreateUserDto): Promise<UserDocument> {
     const existingUser = await this.userModel.findOne({
@@ -29,7 +30,6 @@ export class UsersService {
     if (existingUser) {
       throw new ConflictException('Email already exists');
     }
-
     const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
     const user = new this.userModel({
       ...createUserDto,
@@ -52,14 +52,25 @@ export class UsersService {
       .select('-password')
       .populate('teacher', 'name email')
       .exec();
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    if (!user) throw new NotFoundException('User not found');
     return user;
   }
 
   async findByEmail(email: string): Promise<UserDocument | null> {
     return this.userModel.findOne({ email }).exec();
+  }
+
+  /** Return assigned workspaces for a teacher */
+  async getTeacherWorkspaces(
+    teacherId: string,
+  ): Promise<{ year: number; term: number }[]> {
+    const teacher = await this.userModel
+      .findById(teacherId)
+      .select('workspaces')
+      .lean()
+      .exec();
+    if (!teacher) return [];
+    return (teacher as any).workspaces ?? [];
   }
 
   /** Find all students assigned to a specific teacher, with avg score */
@@ -79,18 +90,11 @@ export class UsersService {
       .exec();
 
     if (students.length === 0) return [];
-    console.log(
-      '🚀 ~ UsersService ~ findStudentsByTeacher ~ students:',
-      students,
-    );
 
-    // Batch-compute avg scores for all students in one aggregation
     const stats = await this.examResultModel.aggregate([
       {
         $match: {
-          student: {
-            $in: students.map((s) => String(s._id)),
-          },
+          student: { $in: students.map((s) => String(s._id)) },
           isSubmitted: true,
           totalPoints: { $gt: 0 },
         },
@@ -98,9 +102,7 @@ export class UsersService {
       {
         $project: {
           student: 1,
-          pct: {
-            $multiply: [{ $divide: ['$score', '$totalPoints'] }, 100],
-          },
+          pct: { $multiply: [{ $divide: ['$score', '$totalPoints'] }, 100] },
         },
       },
       {
@@ -111,7 +113,6 @@ export class UsersService {
         },
       },
     ]);
-    console.log('🚀 ~ UsersService ~ findStudentsByTeacher ~ stats:', stats);
 
     const statsMap = new Map<string, { avgScore: number; examCount: number }>();
     for (const s of stats) {
@@ -120,10 +121,6 @@ export class UsersService {
         examCount: s.examCount,
       });
     }
-    console.log(
-      '🚀 ~ UsersService ~ findStudentsByTeacher ~ statsMap:',
-      statsMap,
-    );
 
     return students.map((student) => {
       const stat = statsMap.get(String(student._id));
@@ -135,30 +132,103 @@ export class UsersService {
     });
   }
 
-  async update(
-    id: string,
-    updateUserDto: UpdateUserDto,
-  ): Promise<UserDocument> {
+  /** Bulk import students from an xlsx file buffer */
+  async importStudents(buffer: Buffer): Promise<{
+    created: number;
+    failed: { row: number; email: string; reason: string }[];
+  }> {
+    const wb = XLSX.read(buffer, { type: 'buffer' });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows: any[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+    let created = 0;
+    const failed: { row: number; email: string; reason: string }[] = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const rowNum = i + 2;
+
+      // Normalize row keys
+      const normalizedRow: any = {};
+      for (const key of Object.keys(r)) {
+        normalizedRow[key.trim().toLowerCase()] = r[key];
+      }
+
+      const email = String(normalizedRow['email'] || '').trim().toLowerCase();
+      const name = String(normalizedRow['name'] || '').trim();
+      const password = String(normalizedRow['password'] || '').trim();
+
+      const roleStr = String(normalizedRow['role'] || 'student').trim().toLowerCase();
+      const role = (['student', 'teacher', 'admin'].includes(roleStr) ? roleStr : 'student') as UserRole;
+
+      const teacherEmail = String(
+        normalizedRow['teacher email'] || normalizedRow['assign to teacher'] || normalizedRow['teacheremail'] || ''
+      ).trim().toLowerCase();
+
+      const year = parseInt(String(normalizedRow['year'] || '1').trim(), 10);
+      const term = parseInt(String(normalizedRow['term'] || '1').trim(), 10);
+
+      if (!email || !name || !password) {
+        failed.push({ row: rowNum, email, reason: 'Missing name, email, or password' });
+        continue;
+      }
+
+      let teacherId: string | undefined;
+      if (teacherEmail) {
+        const teacher = await this.userModel
+          .findOne({ email: teacherEmail, role: UserRole.TEACHER })
+          .lean()
+          .exec();
+        if (!teacher) {
+          failed.push({
+            row: rowNum,
+            email,
+            reason: `Teacher not found: ${teacherEmail}`,
+          });
+          continue;
+        }
+        teacherId = String(teacher._id);
+      }
+
+      try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+        await this.userModel.create({
+          name,
+          email,
+          password: hashedPassword,
+          role,
+          teacher: teacherId,
+          year: isNaN(year) ? 1 : year,
+          term: isNaN(term) ? 1 : term,
+        });
+        created++;
+      } catch (err: any) {
+        failed.push({
+          row: rowNum,
+          email,
+          reason: err?.message || 'Unknown error',
+        });
+      }
+    }
+
+    return { created, failed };
+  }
+
+  async update(id: string, updateUserDto: UpdateUserDto): Promise<UserDocument> {
     if (updateUserDto.password) {
       updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
     }
-
     const user = await this.userModel
       .findByIdAndUpdate(id, updateUserDto, { new: true })
       .select('-password')
       .populate('teacher', 'name email')
       .exec();
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    if (!user) throw new NotFoundException('User not found');
     return user;
   }
 
   async remove(id: string): Promise<void> {
     const result = await this.userModel.findByIdAndDelete(id).exec();
-    if (!result) {
-      throw new NotFoundException('User not found');
-    }
+    if (!result) throw new NotFoundException('User not found');
   }
 }

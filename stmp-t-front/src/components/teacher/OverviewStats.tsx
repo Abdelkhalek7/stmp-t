@@ -21,36 +21,36 @@ export function OverviewStats({ data, loading }: OverviewStatsProps) {
       label: "Total Students",
       value: loading ? "—" : String(data?.totalStudents ?? 0),
       icon: Users,
-      color: "text-blue-600 dark:text-blue-400",
-      bgColor: "bg-blue-100 dark:bg-blue-900/30",
+      gradient: "from-blue-500 to-indigo-600",
+      shadow: "hover:shadow-blue-500/15",
     },
     {
       label: "Total Exams",
       value: loading ? "—" : String(data?.totalExams ?? 0),
       icon: FileText,
-      color: "text-orange-600 dark:text-orange-400",
-      bgColor: "bg-orange-100 dark:bg-orange-900/30",
+      gradient: "from-orange-500 to-amber-600",
+      shadow: "hover:shadow-orange-500/15",
     },
     {
       label: "Active Exams",
       value: loading ? "—" : String(data?.activeExams ?? 0),
       icon: CheckCircle,
-      color: "text-green-600 dark:text-green-400",
-      bgColor: "bg-green-100 dark:bg-green-900/30",
+      gradient: "from-emerald-500 to-green-600",
+      shadow: "hover:shadow-emerald-500/15",
     },
     {
       label: "Average Score",
       value: loading ? "—" : `${data?.avgScore ?? 0}%`,
       icon: TrendingUp,
-      color: "text-purple-600 dark:text-purple-400",
-      bgColor: "bg-purple-100 dark:bg-purple-900/30",
+      gradient: "from-violet-500 to-purple-600",
+      shadow: "hover:shadow-violet-500/15",
     },
     {
       label: "Pass Rate",
       value: loading ? "—" : `${data?.passRate ?? 0}%`,
       icon: Award,
-      color: "text-emerald-600 dark:text-emerald-400",
-      bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
+      gradient: "from-rose-500 to-pink-600",
+      shadow: "hover:shadow-rose-500/15",
     },
   ];
 
@@ -59,18 +59,23 @@ export function OverviewStats({ data, loading }: OverviewStatsProps) {
       {stats.map((stat) => (
         <Card
           key={stat.label}
-          className="shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 border-0 bg-card"
+          className={`shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border-0 bg-card ${stat.shadow}`}
         >
           <CardContent className="p-4 md:p-5">
-            <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-xl ${stat.bgColor}`}>
-                <stat.icon className={`h-5 w-5 md:h-6 md:w-6 ${stat.color}`} />
+            <div className="flex items-start gap-3">
+              <div
+                className={`p-2.5 rounded-xl bg-gradient-to-br ${stat.gradient} shadow-sm shrink-0`}
+              >
+                <stat.icon className="h-5 w-5 md:h-6 md:w-6 text-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`text-2xl md:text-3xl font-bold tracking-tight ${loading ? "animate-pulse" : ""}`}>
+                <p
+                  className={`text-2xl md:text-3xl font-bold tracking-tight stat-value ${loading ? "opacity-40" : ""
+                    }`}
+                >
                   {stat.value}
                 </p>
-                <p className="text-xs md:text-sm text-muted-foreground truncate">
+                <p className="text-xs md:text-sm text-muted-foreground truncate mt-0.5">
                   {stat.label}
                 </p>
               </div>

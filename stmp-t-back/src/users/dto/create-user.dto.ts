@@ -6,12 +6,14 @@ import {
   IsOptional,
   IsString,
   MinLength,
+  IsNumber,
+  IsInt,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UserRole } from '../schemas/user.schema';
 
 export class CreateUserDto {
-  @ApiProperty({ example: 'Jane Smith', description: 'User full name' })
+  @ApiProperty({ example: 'radwan', description: 'User full name' })
   @IsString()
   @IsNotEmpty()
   name: string;
@@ -54,10 +56,12 @@ export class CreateUserDto {
     example: 1,
     description: 'Academic year (1, 2, or 3)',
   })
+  @IsInt()
   @IsOptional()
   year?: number;
 
   @ApiPropertyOptional({ example: 1, description: 'Term number (1 or 2)' })
+  @IsInt()
   @IsOptional()
   term?: number;
 }

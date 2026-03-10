@@ -20,6 +20,7 @@ export interface UpdateUserDto {
   teacher?: string | null;
   year?: number;
   term?: number;
+  workspaces?: { year: number; term: number }[];
 }
 
 export interface UserStats {
@@ -66,9 +67,26 @@ export const usersService = {
     const params = new URLSearchParams();
     if (year !== undefined) params.append("year", year.toString());
     if (term !== undefined) params.append("term", term.toString());
-
     const queryString = params.toString() ? `?${params.toString()}` : "";
     const response = await api.get<User[]>(`/users/my-students${queryString}`);
+    return response.data;
+  },
+
+  // Get assigned workspaces for the current teacher
+  async getMyWorkspaces(): Promise<{ year: number; term: number }[]> {
+    const response = await api.get<{ year: number; term: number }[]>("/users/my-workspaces");
+    return response.data;
+  },
+
+  // Import students from an xlsx file (admin only)
+  async importStudents(
+    file: File
+  ): Promise<{ created: number; failed: { row: number; email: string; reason: string }[] }> {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await api.post("/users/import-students", form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return response.data;
   },
 

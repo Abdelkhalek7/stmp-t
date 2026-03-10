@@ -132,3 +132,114 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ─── Premium Animations ─────────────────────────────────────── */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-6px); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.15); }
+  50%       { box-shadow: 0 0 24px 6px hsl(var(--primary) / 0.10); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+@keyframes count-up {
+  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0)   scale(1);    }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0);    }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* ─── Utility Classes ────────────────────────────────────────── */
+
+/* Glass card effect */
+.glass-card {
+  background: hsl(var(--card) / 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid hsl(var(--border) / 0.5);
+}
+
+/* Stat counter animation */
+.stat-value {
+  animation: count-up 0.5s ease-out forwards;
+}
+
+/* Floating subtle animation for hero elements */
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Glowing card outline */
+.glow-card {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* Shimmer loading text */
+.shimmer-text {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted-foreground) / 0.2) 25%,
+    hsl(var(--muted-foreground) / 0.5) 50%,
+    hsl(var(--muted-foreground) / 0.2) 75%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+
+/* Slide in from right */
+.animate-slide-right {
+  animation: slide-in-right 0.35s ease-out forwards;
+}
+
+/* Fade up entrance */
+.animate-fade-up {
+  animation: fade-up 0.4s ease-out forwards;
+}
+
+/* Smooth hover lift */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px -8px hsl(var(--primary) / 0.15);
+}
+
+/* Premium gradient border */
+.gradient-border {
+  position: relative;
+  background: hsl(var(--card));
+  border-radius: var(--radius-lg);
+}
+.gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    hsl(var(--primary) / 0.5),
+    hsl(var(--accent) / 0.3),
+    hsl(var(--primary) / 0.1)
+  );
+  z-index: -1;
+}
+
