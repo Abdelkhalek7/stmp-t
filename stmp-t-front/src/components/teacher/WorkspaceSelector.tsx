@@ -3,7 +3,6 @@ import { GraduationCap, ChevronDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useWorkspace,
-  ALL_WORKSPACES,
   type Workspace,
 } from "@/contexts/WorkspaceContext";
 
@@ -16,28 +15,32 @@ function WorkspaceLabel({ ws }: { ws: Workspace }) {
 }
 
 export function WorkspaceSelector() {
-  const { workspace, setWorkspace, label } = useWorkspace();
+  const { workspace, setWorkspace, label, allowedWorkspaces } = useWorkspace();
   const [open, setOpen] = useState(false);
 
   const isActive = (ws: Workspace) =>
     ws.year === workspace.year && ws.term === workspace.term;
+
+  const isOnlyOne = allowedWorkspaces.length <= 1;
 
   return (
     <div className="relative">
       <Button
         variant="outline"
         size="sm"
-        className="gap-2 font-semibold border-primary/30 hover:border-primary transition-all"
-        onClick={() => setOpen(!open)}
+        className={`gap-2 font-semibold border-primary/30 hover:border-primary transition-all ${isOnlyOne ? "opacity-100 cursor-default hover:border-primary/30" : ""
+          }`}
+        onClick={() => !isOnlyOne && setOpen(!open)}
       >
         <GraduationCap className="h-4 w-4 text-primary" />
         <span className="hidden sm:inline">{label}</span>
         <span className="sm:hidden">S{workspace.year} T{workspace.term}</span>
-        <ChevronDown
-          className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
-        />
+        {!isOnlyOne && (
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""
+              }`}
+          />
+        )}
       </Button>
 
       {/* Dropdown */}
@@ -63,7 +66,7 @@ export function WorkspaceSelector() {
                     Year {year}
                   </p>
                 </div>
-                {ALL_WORKSPACES.filter((ws) => ws.year === year).map((ws) => {
+                {allowedWorkspaces.filter((ws) => ws.year === year).map((ws) => {
                   const active = isActive(ws);
                   return (
                     <button
@@ -75,20 +78,18 @@ export function WorkspaceSelector() {
                       className={`
                         w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
                         transition-all duration-150 cursor-pointer
-                        ${
-                          active
-                            ? "bg-primary/10 text-primary border border-primary/20"
-                            : "hover:bg-muted/60 text-foreground"
+                        ${active
+                          ? "bg-primary/10 text-primary border border-primary/20"
+                          : "hover:bg-muted/60 text-foreground"
                         }
                       `}
                     >
                       <div
                         className={`flex items-center justify-center w-7 h-7 rounded-md text-xs font-bold
-                        ${
-                          active
+                        ${active
                             ? "bg-primary text-primary-foreground shadow-sm"
                             : "bg-muted text-muted-foreground"
-                        }
+                          }
                         `}
                       >
                         T{ws.term}

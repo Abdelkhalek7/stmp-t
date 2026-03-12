@@ -15,6 +15,8 @@ import { QuickActions } from "./QuickActions";
 import { ExamCreation } from "./ExamCreation";
 import { ExamList } from "./ExamList";
 import { MyStudents } from "./MyStudents";
+import { ReviewWeakTopics } from "./ReviewWeakTopics";
+import { AllStatistics } from "./AllStatistics";
 
 import { Routes, Route, useNavigate } from "react-router-dom";
 
@@ -116,6 +118,30 @@ export function TeacherDashboard() {
       />
 
       <Route
+        path="review-weak"
+        element={
+          <div className="min-h-screen bg-background pb-8">
+            <Header subtitle="Review Weak Topics" />
+            <main className="container mx-auto p-4 md:p-6 max-w-full lg:max-w-7xl">
+              <ReviewWeakTopics onBack={() => navigate("/teacher")} />
+            </main>
+          </div>
+        }
+      />
+
+      <Route
+        path="all-stats"
+        element={
+          <div className="min-h-screen bg-background pb-8">
+            <Header subtitle="All Statistics" />
+            <main className="container mx-auto p-4 md:p-6 max-w-full lg:max-w-7xl">
+              <AllStatistics onBack={() => navigate("/teacher")} />
+            </main>
+          </div>
+        }
+      />
+
+      <Route
         path=""
         element={
           <div className="min-h-screen bg-background pb-8">
@@ -127,6 +153,8 @@ export function TeacherDashboard() {
                 onCreateExam={() => navigate("/teacher/create-exam")}
                 onManageExams={() => navigate("/teacher/view-exams")}
                 onViewStudents={() => navigate("/teacher/my-students")}
+                onReviewWeak={() => navigate("/teacher/review-weak")}
+                onViewStats={() => navigate("/teacher/all-stats")}
               />
 
               {/* Overview Statistics */}

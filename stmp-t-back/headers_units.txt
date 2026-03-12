@@ -1,0 +1,28 @@
+File: ../Units_1_sec_1_term.xlsx
+Columns: [
+  'question_text',  'option_A',
+  'option_B',       'option_C',
+  'option_D',       'option_E',
+  'correct_answer', 'Level',
+  'master_tag',     'main_tag',
+  'pretag',         'sub_tag',
+  'Source',         'Grade',
+  'Term'
+]
+First Row: {
+  "question_text": "The gas station was built at the ............... where two important ancient roads meet.",
+  "option_A": "crossroads",
+  "option_B": "crosswords",
+  "option_C": "site",
+  "option_D": "neighborhood",
+  "option_E": "",
+  "correct_answer": "A",
+  "Level": "Beginner",
+  "master_tag": "Voca",
+  "main_tag": "Unit one",
+  "pretag": "lesson 1&2",
+  "sub_tag": "Core Vocabulary",
+  "Source": "Gem",
+  "Grade": 1,
+  "Term": 1
+}

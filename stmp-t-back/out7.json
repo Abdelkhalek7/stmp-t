@@ -1,0 +1,8 @@
+{
+  "status": 400,
+  "body": {
+    "message": "Not enough regular questions available. Found 0, but 8 were requested. Try adjusting the filters.",
+    "error": "Bad Request",
+    "statusCode": 400
+  }
+}

@@ -8,13 +8,17 @@ import {
   Delete,
   UseGuards,
   Query,
+  UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
+  ApiConsumes,
 } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -30,7 +34,7 @@ import { UserRole } from './schemas/user.schema';
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) { }
 
   @Post()
   @Roles(UserRole.ADMIN)
@@ -67,6 +71,24 @@ export class UsersController {
       year ? parseInt(year, 10) : undefined,
       term ? parseInt(term, 10) : undefined,
     );
+  }
+
+  @Get('my-workspaces')
+  @Roles(UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get assigned workspaces for the current teacher' })
+  @ApiResponse({ status: 200, description: 'Array of {year, term} objects' })
+  async getMyWorkspaces(@CurrentUser() user: any) {
+    return this.usersService.getTeacherWorkspaces(user.userId);
+  }
+
+  @Post('import-students')
+  @Roles(UserRole.ADMIN)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Bulk import students from an xlsx file (Admin only)' })
+  @ApiResponse({ status: 201, description: 'Import results' })
+  importStudents(@UploadedFile() file: Express.Multer.File) {
+    return this.usersService.importStudents(file.buffer);
   }
 
   @Get(':id')

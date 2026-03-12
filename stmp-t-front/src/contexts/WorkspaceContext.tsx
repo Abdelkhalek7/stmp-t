@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useCallback, useMemo } from "react";
+import { createContext, useContext, useState, useCallback, useMemo, useEffect } from "react";
 import type { ReactNode } from "react";
+import { usersService } from "@/services/users.service";
+import { useAuth } from "./AuthContext";
 
 export interface Workspace {
   year: number;  // 1, 2, or 3
@@ -17,6 +19,8 @@ interface WorkspaceContextType {
   unitStart: number;
   /** Last unit number for the current term */
   unitEnd: number;
+  /** List of workspaces assigned to this teacher (or ALL if admin/not restricted) */
+  allowedWorkspaces: Workspace[];
 }
 
 const STORAGE_KEY = "teacher_workspace";
@@ -50,7 +54,36 @@ function getUnitRange(term: number): number[] {
 const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [workspace, _setWorkspace] = useState<Workspace>(loadWorkspace);
+  const [allowedWorkspaces, setAllowedWorkspaces] = useState<Workspace[]>(ALL_WORKSPACES);
+
+  useEffect(() => {
+    // If user is a teacher, fetch their assigned workspaces
+    if (user?.role === "teacher") {
+      usersService.getMyWorkspaces().then((workspaces) => {
+        if (workspaces && workspaces.length > 0) {
+          setAllowedWorkspaces(workspaces);
+          // If current selected workspace is not in the allowed list, switch to the first allowed one
+          const currentAllowed = workspaces.some(
+            (w) => w.year === workspace.year && w.term === workspace.term
+          );
+          if (!currentAllowed) {
+            _setWorkspace(workspaces[0]);
+            saveWorkspace(workspaces[0]);
+          }
+        } else {
+          // Fallback if none assigned
+          setAllowedWorkspaces(ALL_WORKSPACES);
+        }
+      }).catch((err) => {
+        console.error("Failed to load workspaces:", err);
+      });
+    } else {
+      // Admin/others get all
+      setAllowedWorkspaces(ALL_WORKSPACES);
+    }
+  }, [user, workspace.year, workspace.term]);
 
   const setWorkspace = useCallback((ws: Workspace) => {
     _setWorkspace(ws);
@@ -71,6 +104,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         unitRange,
         unitStart,
         unitEnd,
+        allowedWorkspaces,
       }}
     >
       {children}

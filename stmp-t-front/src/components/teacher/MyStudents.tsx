@@ -15,7 +15,6 @@ import {
   Hash,
 } from "lucide-react";
 import { usersService } from "@/services";
-import { examResultsService } from "@/services/exam-results.service";
 import type { User } from "@/types";
 import { StudentProfile } from "./StudentProfile";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
@@ -80,8 +79,6 @@ export function MyStudents({ onBack }: MyStudentsProps) {
 
       // Fetch roster stats in one batch call
       if (data.length > 0) {
-        const ids = data.map((s) => s._id);
-        // const stats = await examResultsService.getRosterStats(ids);
         const map: StatsMap = {};
         for (const d of data) {
           map[d._id] = { avgScore: d.avgScore, examCount: d.examCount };
@@ -257,15 +254,14 @@ export function MyStudents({ onBack }: MyStudentsProps) {
                           <div className="flex-1">
                             <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  avg === null
-                                    ? "w-0"
-                                    : avg >= 75
-                                      ? "bg-emerald-500"
-                                      : avg >= 60
-                                        ? "bg-amber-500"
-                                        : "bg-red-500"
-                                }`}
+                                className={`h-full rounded-full transition-all duration-500 ${avg === null
+                                  ? "w-0"
+                                  : avg >= 75
+                                    ? "bg-emerald-500"
+                                    : avg >= 60
+                                      ? "bg-amber-500"
+                                      : "bg-red-500"
+                                  }`}
                                 style={{
                                   width: avg !== null ? `${avg}%` : "0%",
                                 }}
