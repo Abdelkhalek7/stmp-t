@@ -3,3 +3,4 @@
 /3_SEC/
 /stmp-t-back/*.env
 stmp-t-back/.env
+.gitignore
