@@ -1,6 +1,6 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateUserDto } from './create-user.dto';
-import { IsArray, IsBoolean, IsOptional, ValidateNested, IsNumber } from 'class-validator';
+import { IsArray, IsBoolean, IsOptional, ValidateNested, IsNumber, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 
 class WorkspaceDto {
@@ -21,4 +21,8 @@ export class UpdateUserDto extends PartialType(CreateUserDto) {
   @Type(() => WorkspaceDto)
   @IsOptional()
   workspaces?: { year: number; term: number }[];
+
+  @IsString()
+  @IsOptional()
+  deviceId?: string;
 }

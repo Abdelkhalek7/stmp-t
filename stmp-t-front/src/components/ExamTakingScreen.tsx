@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { X, ChevronLeft, ChevronRight, Loader2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { examsService, examResultsService } from "@/services";
+import { examsService, examResultsService, settingsService } from "@/services";
 import type { Exam, ExamResult } from "@/types";
 
 import { useParams, useNavigate } from "react-router-dom";
@@ -25,12 +25,65 @@ export function ExamTakingScreen() {
   const [startError, setStartError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [antiCheatEnabled, setAntiCheatEnabled] = useState(false);
 
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<
     Record<number, string>
   >({});
   const [timeRemaining, setTimeRemaining] = useState(0);
+  const [isFocused, setIsFocused] = useState(true);
+  const [isObscured, setIsObscured] = useState(false);
+
+  // Anti-Cheat Window Listeners
+  useEffect(() => {
+    if (!antiCheatEnabled) return;
+
+    const handleFocus = () => setIsFocused(true);
+    const handleBlur = () => setIsFocused(false);
+    
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setIsFocused(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen" || e.metaKey || e.key === "Meta") {
+        setIsObscured(true);
+      }
+      if (
+        e.key === "PrintScreen" ||
+        (e.ctrlKey && e.key.toLowerCase() === "c") ||
+        (e.ctrlKey && e.key.toLowerCase() === "p") ||
+        (e.ctrlKey && e.key.toLowerCase() === "s") ||
+        (e.metaKey && e.shiftKey && e.key.toLowerCase() === "s")
+      ) {
+        e.preventDefault();
+        navigator.clipboard?.writeText?.("");
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen" || e.key === "Meta" || !e.metaKey) {
+        setTimeout(() => setIsObscured(false), 500);
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("blur", handleBlur);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("blur", handleBlur);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [antiCheatEnabled]);
 
   // Load exam and start session
   useEffect(() => {
@@ -39,10 +92,15 @@ export function ExamTakingScreen() {
         setLoading(true);
         setStartError(null);
 
-        // Fetch exam content (no correct answers)
-        const examData = await examsService.getForTaking(examId);
+        // Fetch exam content and global settings in parallel
+        const [examData, settingsData] = await Promise.all([
+          examsService.getForTaking(examId),
+          settingsService.getGlobalSettings().catch(() => ({ requireAntiCheat: false })),
+        ]);
+
         setExam(examData);
         setTimeRemaining(examData.duration * 60);
+        setAntiCheatEnabled(settingsData.requireAntiCheat);
 
         // Start the exam session
         await examResultsService.startExam({ examId });
@@ -89,10 +147,33 @@ export function ExamTakingScreen() {
   };
 
   const handleSelectAnswer = (answerId: string) => {
-    setSelectedAnswers((prev) => ({
-      ...prev,
-      [currentQuestion]: answerId,
-    }));
+    setSelectedAnswers((prev) => {
+      const question = exam?.questions[currentQuestion];
+      if (question?.isMultiSelect) {
+        // Toggle behavior for multi-select
+        const currentAns = prev[currentQuestion] || "";
+        const currentArr = currentAns ? currentAns.split(",") : [];
+        if (currentArr.includes(answerId)) {
+          // Remove it
+          const newArr = currentArr.filter((id) => id !== answerId);
+          if (newArr.length === 0) {
+            const copy = { ...prev };
+            delete copy[currentQuestion];
+            return copy;
+          }
+          return { ...prev, [currentQuestion]: newArr.sort().join(",") };
+        } else {
+          // Add it
+          return { ...prev, [currentQuestion]: [...currentArr, answerId].sort().join(",") };
+        }
+      } else {
+        // Normal radio behavior
+        return {
+          ...prev,
+          [currentQuestion]: answerId,
+        };
+      }
+    });
   };
 
   const handleSubmit = async (forced = false) => {
@@ -171,9 +252,43 @@ export function ExamTakingScreen() {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div 
+      className={`min-h-screen bg-background flex flex-col items-center transition-all duration-75 ${
+        antiCheatEnabled ? "select-none" : ""
+      } ${
+        antiCheatEnabled && isObscured ? "blur-2xl contrast-50 brightness-50 pointer-events-none" : ""
+      }`}
+      style={antiCheatEnabled ? { userSelect: 'none', WebkitUserSelect: 'none' } : {}}
+      onContextMenu={(e) => antiCheatEnabled && e.preventDefault()}
+      onCopy={(e) => antiCheatEnabled && e.preventDefault()}
+      onCut={(e) => antiCheatEnabled && e.preventDefault()}
+      onPaste={(e) => antiCheatEnabled && e.preventDefault()}
+    >
+      {/* Anti-cheat overlay */}
+      {antiCheatEnabled && !isFocused && !loading && !startError && exam && !isSubmitting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xl">
+          <Card className="p-8 max-w-md w-full text-center space-y-4 shadow-2xl border-destructive/50">
+            <AlertCircle className="h-16 w-16 text-destructive mx-auto animate-pulse" />
+            <h2 className="text-2xl font-bold tracking-tight text-destructive">Focus Lost</h2>
+            <p className="text-muted-foreground font-medium">
+              You have navigated away from the exam window. All content is hidden to prevent screenshots and unfair advantages.
+            </p>
+            <p className="text-sm font-semibold text-primary">
+              Please click the button below to resume your exam.
+            </p>
+            <Button 
+               size="lg" 
+               className="w-full mt-4 font-bold active:scale-95 transition-all text-white bg-destructive hover:bg-destructive/90" 
+               onClick={() => setIsFocused(true)}
+            >
+              Resume Exam
+            </Button>
+          </Card>
+        </div>
+      )}
+
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-card border-b shadow-lg backdrop-blur-sm">
+      <header className="sticky w-full top-0 z-10 bg-card border-b shadow-lg backdrop-blur-sm">
         <div className="container mx-auto p-4 md:p-6 max-w-full md:max-w-4xl lg:max-w-6xl">
           <div className="flex items-center justify-between mb-4">
             <div className="flex-1">
@@ -224,8 +339,10 @@ export function ExamTakingScreen() {
 
             <div className="space-y-3 md:space-y-4">
               {options.map((option) => {
-                const isSelected =
-                  selectedAnswers[currentQuestion] === option.id;
+                const isSelected = question.isMultiSelect
+                  ? (selectedAnswers[currentQuestion] || "").split(",").includes(option.id)
+                  : selectedAnswers[currentQuestion] === option.id;
+
                 return (
                   <button
                     key={option.id}
@@ -238,7 +355,9 @@ export function ExamTakingScreen() {
                   >
                     <div className="flex items-center gap-4">
                       <div
-                        className={`shrink-0 w-9 h-9 rounded-full border-2 flex items-center justify-center font-bold text-sm transition-all ${
+                        className={`shrink-0 w-9 h-9 border-2 flex items-center justify-center font-bold text-sm transition-all ${
+                          question.isMultiSelect ? 'rounded-md' : 'rounded-full'
+                        } ${
                           isSelected
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-muted-foreground/30 bg-background"
@@ -254,6 +373,12 @@ export function ExamTakingScreen() {
                 );
               })}
             </div>
+            {question.isMultiSelect && (
+              <p className="text-sm text-primary flex items-center gap-2 mt-4 font-medium px-1">
+                <AlertCircle className="h-4 w-4" />
+                Select all that apply for this question.
+              </p>
+            )}
           </div>
         </Card>
 

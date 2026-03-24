@@ -37,6 +37,9 @@ export class User {
 
   @Prop({ type: [{ year: Number, term: Number }], default: [] })
   workspaces: { year: number; term: number }[];
+
+  @Prop()
+  deviceId?: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

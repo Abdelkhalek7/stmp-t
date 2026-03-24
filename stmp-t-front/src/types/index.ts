@@ -54,6 +54,7 @@ export interface ExamQuestion {
   source?: string;
   grade?: number;
   points: number;
+  isMultiSelect?: boolean;
 }
 
 // Exam
@@ -186,6 +187,7 @@ export interface User {
 export interface LoginDto {
   email: string;
   password: string;
+  deviceId?: string;
 }
 
 export interface RegisterDto {

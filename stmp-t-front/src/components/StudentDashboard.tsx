@@ -44,7 +44,7 @@ export function StudentDashboard() {
         setLoading(true);
         setError(null);
 
-        // Fetch both assigned exams and completed results in parallel
+        // Fetch assigned exams, completed results
         const [examsData, resultsData] = await Promise.all([
           examsService.getMyExams(),
           examResultsService.getMyResults(),
@@ -139,6 +139,7 @@ export function StudentDashboard() {
             </div>
           </div>
         )}
+
 
         {/* Available Exams Section */}
         {!loading && (

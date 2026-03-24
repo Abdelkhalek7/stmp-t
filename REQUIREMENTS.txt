@@ -1,0 +1,92 @@
+========================================
+  STMP-T PROJECT — SETUP REQUIREMENTS
+========================================
+
+---------------------------------------
+1. TOOLS TO INSTALL (on new device)
+---------------------------------------
+- Node.js v22.x       → https://nodejs.org
+- pnpm (package mgr)  → run after Node install: corepack enable && corepack prepare pnpm@latest --activate
+- MongoDB v7+         → https://www.mongodb.com/try/download/community
+- Git                 → https://git-scm.com
+
+---------------------------------------
+2. CLONE THE PROJECT
+---------------------------------------
+  git clone <your-repo-url>
+  cd stmp-t
+
+---------------------------------------
+3. BACKEND SETUP (stmp-t-back)
+---------------------------------------
+Step 1: Install dependencies
+  cd stmp-t-back
+  pnpm install
+
+Step 2: Create .env file inside stmp-t-back/
+  Contents:
+  ---------
+  MONGODB_URI=mongodb://localhost:27017/stmp-t
+  JWT_SECRET=abdelkhalek-Stmp-t
+  JWT_EXPIRES_IN=7d
+  PORT=3005
+  ---------
+
+  NOTE: If using MongoDB Atlas (cloud), replace MONGODB_URI with your Atlas connection string:
+  MONGODB_URI=mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/stmp-t
+
+Step 3: Run the backend
+  pnpm run start:dev
+
+  Backend API will be at: http://localhost:3005/api
+
+---------------------------------------
+4. FRONTEND SETUP (stmp-t-front)
+---------------------------------------
+Step 1: Install dependencies
+  cd stmp-t-front
+  pnpm install
+
+Step 2: Create .env file inside stmp-t-front/
+  Contents:
+  ---------
+  VITE_API_URL=http://localhost:3005/api
+  ---------
+
+Step 3: Run the frontend
+  pnpm run dev
+
+  Frontend will be at: http://localhost:5173
+
+---------------------------------------
+5. MONGODB (LOCAL)
+---------------------------------------
+- Install MongoDB Community Edition
+- Start the MongoDB service (runs on localhost:27017 by default)
+- The database "stmp-t" is created automatically on first connection
+- Optional: Use MongoDB Compass (GUI) to inspect the database
+
+---------------------------------------
+6. QUICK START (all together)
+---------------------------------------
+Terminal 1 (Backend):
+  cd stmp-t-back
+  pnpm install
+  pnpm run start:dev
+
+Terminal 2 (Frontend):
+  cd stmp-t-front
+  pnpm install
+  pnpm run dev
+
+---------------------------------------
+7. TECH STACK (for reference)
+---------------------------------------
+Frontend  : React 19, Vite 7, TypeScript, TailwindCSS v4
+Backend   : NestJS 11, TypeScript, Passport JWT
+Database  : MongoDB + Mongoose
+Auth      : JWT (7-day expiry)
+Pkg Mgr   : pnpm
+Extras    : xlsx (Excel import), jsPDF + html2canvas (PDF export)
+
+========================================

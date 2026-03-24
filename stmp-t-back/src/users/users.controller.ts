@@ -91,6 +91,13 @@ export class UsersController {
     return this.usersService.importStudents(file.buffer);
   }
 
+  @Get('top-students')
+  @ApiOperation({ summary: 'Get top 3 students across all exams' })
+  @ApiResponse({ status: 200, description: 'List of top students' })
+  getTopStudents() {
+    return this.usersService.getTopStudents(3);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get user by ID' })
   @ApiParam({ name: 'id', description: 'User ID (MongoDB ObjectId)' })

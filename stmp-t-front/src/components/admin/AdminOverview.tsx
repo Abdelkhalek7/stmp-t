@@ -1,4 +1,5 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
@@ -11,10 +12,14 @@ import {
   Shield,
   Loader2,
   AlertCircle,
+  Smartphone,
+  EyeOff,
 } from "lucide-react";
 import { useUsers } from "@/hooks/useUsers";
 import { useCourses } from "@/hooks/useCourses";
 import { useQuestions, useExams } from "@/hooks";
+import { settingsService } from "@/services";
+import { Button } from "@/components/ui/button";
 
 export function AdminOverview() {
   const { users, loading: usersLoading, error: usersError, stats: userStats } = useUsers();
@@ -22,8 +27,44 @@ export function AdminOverview() {
   const { questions, loading: questionsLoading } = useQuestions();
   const { exams, loading: examsLoading } = useExams();
 
-  const loading = usersLoading || coursesLoading || questionsLoading || examsLoading;
+  const [deviceBindingEnabled, setDeviceBindingEnabled] = useState(false);
+  const [antiCheatEnabled, setAntiCheatEnabled] = useState(false);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+
+  useEffect(() => {
+    settingsService.getGlobalSettings()
+      .then((data) => {
+        setDeviceBindingEnabled(data.requireDeviceBinding);
+        setAntiCheatEnabled(data.requireAntiCheat);
+      })
+      .catch((err) => console.error("Failed to load settings", err))
+      .finally(() => setSettingsLoading(false));
+  }, []);
+
+  const loading = usersLoading || coursesLoading || questionsLoading || examsLoading || settingsLoading;
   const error = usersError || coursesError;
+
+  const handleToggleBinding = async () => {
+    const newValue = !deviceBindingEnabled;
+    setDeviceBindingEnabled(newValue);
+    try {
+      await settingsService.updateGlobalSettings({ requireDeviceBinding: newValue });
+    } catch (err) {
+      console.error(err);
+      setDeviceBindingEnabled(!newValue);
+    }
+  };
+
+  const handleToggleAntiCheat = async () => {
+    const newValue = !antiCheatEnabled;
+    setAntiCheatEnabled(newValue);
+    try {
+      await settingsService.updateGlobalSettings({ requireAntiCheat: newValue });
+    } catch (err) {
+      console.error(err);
+      setAntiCheatEnabled(!newValue);
+    }
+  };
 
   if (loading) {
     return (
@@ -152,6 +193,86 @@ export function AdminOverview() {
           </Card>
         ))}
       </div>
+
+      {/* Security & Global Settings */}
+      <Card className="border-0 shadow-md">
+        <CardHeader className="pb-3 border-b border-border/50">
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-indigo-500" />
+            Global Security Policies
+          </CardTitle>
+          <CardDescription>
+            Manage instance-wide security rules and anti-cheat mechanisms.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/50">
+            <div className="flex items-start gap-4">
+              <div className="p-2.5 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl">
+                <Smartphone className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+              </div>
+              <div>
+                <h4 className="font-semibold text-base mb-1">Strict Device Binding</h4>
+                <p className="text-sm text-muted-foreground w-4/5">
+                  When enabled, students will be permanently locked to the specific hardware / browser they use for their first login. Any login attempts from new devices or browsers will be strictly rejected.
+                </p>
+              </div>
+            </div>
+            
+            <Button 
+              onClick={handleToggleBinding}
+              variant={deviceBindingEnabled ? "default" : "outline"}
+              className={`shrink-0 min-w-36 transition-all ${
+                deviceBindingEnabled 
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white" 
+                  : "text-muted-foreground border-dashed"
+              }`}
+            >
+              {deviceBindingEnabled ? (
+                <>
+                  <Shield className="mr-2 h-4 w-4" />
+                  Enforced Enabled
+                </>
+              ) : (
+                "Disabled"
+              )}
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between p-4 mt-4 bg-muted/30 rounded-lg border border-border/50">
+            <div className="flex items-start gap-4">
+              <div className="p-2.5 bg-rose-100 dark:bg-rose-900/30 rounded-xl">
+                <EyeOff className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+              </div>
+              <div>
+                <h4 className="font-semibold text-base mb-1">Aggressive Anti-Cheating Mode</h4>
+                <p className="text-sm text-muted-foreground w-4/5">
+                  When enabled, actively blocks students from copying, pasting, or right-clicking during exams. Intercepts screenshot attempts and instantly obscures the viewport if the tab loses focus.
+                </p>
+              </div>
+            </div>
+            
+            <Button 
+              onClick={handleToggleAntiCheat}
+              variant={antiCheatEnabled ? "default" : "outline"}
+              className={`shrink-0 min-w-36 transition-all ${
+                antiCheatEnabled 
+                  ? "bg-emerald-600 hover:bg-emerald-700 text-white" 
+                  : "text-muted-foreground border-dashed"
+              }`}
+            >
+              {antiCheatEnabled ? (
+                <>
+                  <Shield className="mr-2 h-4 w-4" />
+                  Enforced Enabled
+                </>
+              ) : (
+                "Disabled"
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Recent Activity Section */}
       <div className="grid md:grid-cols-2 gap-6">

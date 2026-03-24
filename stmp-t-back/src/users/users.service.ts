@@ -214,6 +214,50 @@ export class UsersService {
     return { created, failed };
   }
 
+  /** Get top students across the whole system */
+  async getTopStudents(limit: number = 5): Promise<any[]> {
+    const topStudents = await this.examResultModel.aggregate([
+      {
+        $match: {
+          isSubmitted: true,
+          totalPoints: { $gt: 0 },
+        },
+      },
+      {
+        $project: {
+          student: 1,
+          pct: { $multiply: [{ $divide: ['$score', '$totalPoints'] }, 100] },
+        },
+      },
+      {
+        $group: {
+          _id: '$student',
+          avgScore: { $avg: '$pct' },
+          examCount: { $sum: 1 },
+        },
+      },
+      {
+        $sort: { avgScore: -1 },
+      },
+      {
+        $limit: limit * 2, // overfetch slightly to account for non-students or deleted users
+      },
+    ]);
+
+    await this.userModel.populate(topStudents, { path: '_id', select: 'name email role' });
+
+    return topStudents
+      .filter((ts) => ts._id && ts._id.role === UserRole.STUDENT)
+      .map((ts) => ({
+        _id: String(ts._id._id),
+        name: ts._id.name,
+        email: ts._id.email,
+        avgScore: Math.round((ts.avgScore || 0) * 10) / 10,
+        examCount: ts.examCount,
+      }))
+      .slice(0, limit);
+  }
+
   async update(id: string, updateUserDto: UpdateUserDto): Promise<UserDocument> {
     if (updateUserDto.password) {
       updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);

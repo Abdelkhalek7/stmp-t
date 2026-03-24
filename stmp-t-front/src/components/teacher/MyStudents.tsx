@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,9 @@ import {
   GraduationCap,
   RefreshCw,
   Hash,
+  Download,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 import { usersService } from "@/services";
 import type { User } from "@/types";
 import { StudentProfile } from "./StudentProfile";
@@ -67,6 +69,20 @@ export function MyStudents({ onBack }: MyStudentsProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+
+  const ranks = useMemo(() => {
+    const scores = Object.values(statsMap).map((s) => s.avgScore);
+    const uniqueScores = Array.from(new Set(scores)).sort((a, b) => b - a);
+    const rankMap: Record<string, number> = {};
+    for (const [id, stat] of Object.entries(statsMap)) {
+      if (stat.examCount > 0) {
+        rankMap[id] = uniqueScores.indexOf(stat.avgScore) + 1;
+      }
+    }
+    return rankMap;
+  }, [statsMap]);
+
   const fetchStudents = useCallback(async () => {
     try {
       setLoading(true);
@@ -117,6 +133,35 @@ export function MyStudents({ onBack }: MyStudentsProps) {
     );
   }
 
+  const handleExportExcel = () => {
+    try {
+      const exportData = filteredStudents.map((student) => {
+        const stat = statsMap[student._id];
+        const avg = stat ? stat.avgScore : null;
+        const examCount = stat ? stat.examCount : 0;
+        const level = getAcademicLevel(student.year).label;
+        const studentRank = ranks[student._id] || "-";
+
+        return {
+          ID: stableId(student._id),
+          Name: student.name,
+          Email: student.email,
+          Rank: studentRank,
+          "Exams Taken": examCount,
+          "Avg Score": avg !== null ? `${avg}%` : "-",
+          "Academic Level": level,
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Students");
+      XLSX.writeFile(wb, `student-roster-${workspace.year}-term${workspace.term}.xlsx`);
+    } catch (error) {
+      console.error("Error exporting Excel:", error);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -137,12 +182,20 @@ export function MyStudents({ onBack }: MyStudentsProps) {
             </p>
           </div>
         </div>
-        <Button variant="outline" onClick={fetchStudents} disabled={loading}>
-          <RefreshCw
-            className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
-          />
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          {!loading && filteredStudents.length > 0 && (
+            <Button variant="outline" onClick={handleExportExcel}>
+              <Download className="h-4 w-4 mr-2" />
+              Export Excel
+            </Button>
+          )}
+          <Button variant="outline" onClick={fetchStudents} disabled={loading}>
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+            />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -192,7 +245,7 @@ export function MyStudents({ onBack }: MyStudentsProps) {
         </Card>
       ) : (
         <Card className="border-0 shadow-lg overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" ref={tableContainerRef}>
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">
@@ -201,6 +254,12 @@ export function MyStudents({ onBack }: MyStudentsProps) {
                   </th>
                   <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">
                     Student
+                  </th>
+                  <th className="text-center text-xs font-medium text-muted-foreground px-4 py-3 w-20">
+                    Rank
+                  </th>
+                  <th className="text-center text-xs font-medium text-muted-foreground px-4 py-3 w-28">
+                    Exams Taken
                   </th>
                   <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">
                     Avg Score
@@ -245,6 +304,20 @@ export function MyStudents({ onBack }: MyStudentsProps) {
                               {student.email}
                             </p>
                           </div>
+                        </div>
+                      </td>
+
+                      {/* Rank */}
+                      <td className="px-4 py-3 text-center">
+                        <span className="inline-flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full h-8 w-8 text-xs font-semibold">
+                          {ranks[student._id] ? `#${ranks[student._id]}` : "-"}
+                        </span>
+                      </td>
+
+                      {/* Exams Taken */}
+                      <td className="px-4 py-3 text-center">
+                        <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                          {stat ? stat.examCount : 0}
                         </div>
                       </td>
 

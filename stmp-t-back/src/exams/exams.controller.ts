@@ -268,4 +268,14 @@ export class ExamsController {
   getMyExams(@CurrentUser() user: any) {
     return this.examsService.getMyExams(user.userId);
   }
+
+  @Get('student/:studentId/assigned-exams')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'Get assigned exams for a specific student as a teacher',
+  })
+  @ApiResponse({ status: 200, description: 'List of assigned exams' })
+  getAssignedExamsForStudent(@Param('studentId') studentId: string) {
+    return this.examsService.getMyExams(studentId);
+  }
 }

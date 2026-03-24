@@ -10,7 +10,7 @@ import { OverviewStats } from "./OverviewStats";
 import { ExamPerformance } from "./ExamPerformance";
 import { WeaknessAnalysis } from "./WeaknessAnalysis";
 import { PerformanceDistribution } from "./PerformanceDistribution";
-import { RecentActivity } from "./RecentActivity";
+import { TopStudentsLeaderboard } from "./TopStudentsLeaderboard";
 import { QuickActions } from "./QuickActions";
 import { ExamCreation } from "./ExamCreation";
 import { ExamList } from "./ExamList";
@@ -195,15 +195,12 @@ export function TeacherDashboard() {
 
               <Separator />
 
-              {/* Recent Activity */}
+              {/* Top Students */}
               <section className="space-y-4">
-                <h2 className="text-lg md:text-xl font-semibold">
-                  🕐 Recent Activity
+                <h2 className="text-lg md:text-xl font-semibold flex items-center gap-2">
+                  <span className="text-primary text-2xl">🏆</span> Top 5 Students
                 </h2>
-                <RecentActivity
-                  data={dashboardData?.recentSubmissions}
-                  loading={dashboardLoading}
-                />
+                <TopStudentsLeaderboard />
               </section>
             </main>
           </div>

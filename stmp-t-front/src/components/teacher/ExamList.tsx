@@ -26,7 +26,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { useExams } from "@/hooks";
-import { examsService, usersService } from "@/services";
+import { examsService, usersService, examResultsService } from "@/services";
 import type { Exam, User } from "@/types";
 
 import { useWorkspace } from "@/contexts/WorkspaceContext";
@@ -54,6 +54,7 @@ export function ExamList({ onBack }: ExamListProps) {
 
   // Student assignment modal
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showStatsModal, setShowStatsModal] = useState<"assigned" | "uncompleted" | null>(null);
   const [myStudents, setMyStudents] = useState<User[]>([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [assignedStudentIds, setAssignedStudentIds] = useState<Set<string>>(
@@ -62,6 +63,29 @@ export function ExamList({ onBack }: ExamListProps) {
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(
     new Set(),
   );
+
+  // Stats
+  const [uncompletedStudents, setUncompletedStudents] = useState<User[]>([]);
+  const [statsLoading, setStatsLoading] = useState(false);
+
+  useEffect(() => {
+    if (selectedExam && !showAssignModal && selectedExam.status !== "draft") {
+      setStatsLoading(true);
+      Promise.all([
+        examsService.getAssignedStudents(selectedExam._id),
+        examResultsService.getByExam(selectedExam._id)
+      ])
+      .then(([assigned, results]) => {
+         const submittedIds = new Set(results.filter(r => r.isSubmitted).map(r => (r.student as any)._id || r.student));
+         const uncompleted = assigned.filter((s: User) => !submittedIds.has(s._id));
+         setUncompletedStudents(uncompleted);
+      })
+      .catch(() => {})
+      .finally(() => setStatsLoading(false));
+    } else {
+      setUncompletedStudents([]);
+    }
+  }, [selectedExam, showAssignModal]);
 
   // Fetch students when assign modal opens
   useEffect(() => {
@@ -216,7 +240,7 @@ export function ExamList({ onBack }: ExamListProps) {
 
   // ── Exam Detail View ────────────────────────
 
-  if (selectedExam && !showAssignModal) {
+  if (selectedExam && !showAssignModal && !showStatsModal) {
     return (
       <div className="space-y-6">
         <Button
@@ -330,7 +354,7 @@ export function ExamList({ onBack }: ExamListProps) {
             )}
 
             {/* Exam Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-muted/50 rounded-lg p-4 text-center">
                 <HelpCircle className="h-6 w-6 mx-auto mb-2 text-primary" />
                 <p className="text-2xl font-bold">
@@ -350,12 +374,29 @@ export function ExamList({ onBack }: ExamListProps) {
                 </p>
                 <p className="text-sm text-muted-foreground">Type</p>
               </div>
-              <div className="bg-muted/50 rounded-lg p-4 text-center">
+              <div 
+                className="bg-muted/50 rounded-lg p-4 text-center cursor-pointer hover:bg-muted/80 transition-colors border border-transparent hover:border-primary/50"
+                onClick={() => setShowStatsModal("assigned")}
+              >
                 <Users className="h-6 w-6 mx-auto mb-2 text-primary" />
-                <p className="text-2xl font-bold">
+                <p className="text-2xl font-bold text-primary">
                   {selectedExam.assignedTo?.length || 0}
                 </p>
-                <p className="text-sm text-muted-foreground">Students</p>
+                <p className="text-sm text-muted-foreground font-medium flex items-center justify-center gap-1">
+                  Assigned <ChevronRight className="h-3 w-3" />
+                </p>
+              </div>
+              <div 
+                className="bg-muted/50 rounded-lg p-4 text-center cursor-pointer hover:bg-muted/80 transition-colors border border-transparent hover:border-red-500/50"
+                onClick={() => setShowStatsModal("uncompleted")}
+              >
+                <XCircle className="h-6 w-6 mx-auto mb-2 text-red-500" />
+                <div className="text-2xl font-bold text-red-600 flex justify-center items-center h-[32px]">
+                  {statsLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : uncompletedStudents.length}
+                </div>
+                <p className="text-sm text-muted-foreground font-medium flex items-center justify-center gap-1">
+                  Uncompleted <ChevronRight className="h-3 w-3 text-red-500" />
+                </p>
               </div>
             </div>
 
@@ -434,6 +475,79 @@ export function ExamList({ onBack }: ExamListProps) {
                 ))}
               </div>
             </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // ── Stats List Modal ────────────────────────
+
+  if (showStatsModal && selectedExam) {
+    const isAssigned = showStatsModal === "assigned";
+    const title = isAssigned ? "Assigned Students" : "Uncompleted Students";
+    const list = isAssigned ? (selectedExam.assignedTo as any as User[]) || [] : uncompletedStudents;
+
+    return (
+      <div className="space-y-6">
+        <Button
+          variant="ghost"
+          onClick={() => setShowStatsModal(null)}
+          className="gap-2"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Exam Details
+        </Button>
+
+        <Card className="border-0 shadow-lg">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              {isAssigned ? (
+                <Users className="h-5 w-5 text-primary" />
+              ) : (
+                <XCircle className="h-5 w-5 text-red-500" />
+              )}
+              {title} – {selectedExam.title}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {list.length === 0 ? (
+              <div className="text-center py-8">
+                <Users className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-muted-foreground text-sm">
+                  No students found in this category.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    Total: {list.length} student(s)
+                  </span>
+                </div>
+
+                <div className="divide-y rounded-lg border max-h-[500px] overflow-y-auto">
+                  {list.map((student) => (
+                    <div
+                      key={student._id}
+                      className="flex items-center gap-3 p-3 hover:bg-muted/30 transition-colors"
+                    >
+                      <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                        {student.name?.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">
+                          {student.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {student.email}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
