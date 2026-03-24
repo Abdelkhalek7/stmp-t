@@ -12,11 +12,11 @@ export class AuthService {
     private usersService: UsersService,
     private jwtService: JwtService,
     private settingsService: SettingsService,
-  ) {}
+  ) { }
 
   async register(registerDto: RegisterDto) {
     const globalSettings = await this.settingsService.getGlobalSettings();
-    
+
     // 1. Strict Device Binding for Students at Registration
     if (globalSettings.requireDeviceBinding) {
       if (!registerDto.deviceId) {
@@ -68,41 +68,6 @@ export class AuthService {
 
     if (!user.isActive) {
       throw new UnauthorizedException('Account is deactivated');
-    }
-
-    // Fingerprint / Device Binding check
-    if (user.role === UserRole.STUDENT) {
-      const globalSettings = await this.settingsService.getGlobalSettings();
-      if (globalSettings.requireDeviceBinding) {
-        
-        // 1. Explicitly reject missing fingerprints (bypassing ad-blockers)
-        if (!loginDto.deviceId) {
-          throw new UnauthorizedException(
-            'Hardware device fingerprint is missing. Please disable anti-tracking extensions to log in.',
-          );
-        }
-
-        if (!user.deviceId) {
-          // 2. Strict 1-to-1 Validation: Check if ANY other active student is already bound to this device!
-          const existingDeviceUser = await this.usersService.findByDeviceId(loginDto.deviceId);
-          
-          if (existingDeviceUser && existingDeviceUser._id.toString() !== user._id.toString()) {
-            throw new UnauthorizedException(
-              'This physical device is already securely bound to another student account!',
-            );
-          }
-
-          // 3. First time login with setting enabled: lock device securely
-          await this.usersService.update(user._id.toString(), {
-            deviceId: loginDto.deviceId,
-          });
-        } else if (user.deviceId !== loginDto.deviceId) {
-          // 4. Device mismatch
-          throw new UnauthorizedException(
-            'This account is permanently securely locked to another device. You cannot sign in from a new device.',
-          );
-        }
-      }
     }
 
     const payload = { sub: user._id, email: user.email, role: user.role };
