@@ -22,10 +22,12 @@ export function StudentLogin() {
       const fp = await fpPromise.load();
       const result = await fp.get();
       deviceId = result.visitorId;
+      console.log(`[DEBUG] Generated Fingerprint: ${deviceId}`);
     } catch (err) {
-      console.error("Failed to generate fingerprint", err);
+      console.error("[DEBUG] Failed to generate fingerprint", err);
     }
 
+    console.log(`[DEBUG] Attempting login for ${email} with deviceId: ${deviceId}`);
     const success = await login(email, password, deviceId);
     if (success) {
       navigate("/");
