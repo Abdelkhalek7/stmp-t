@@ -64,4 +64,12 @@ export class CreateUserDto {
   @IsInt()
   @IsOptional()
   term?: number;
+
+  @ApiPropertyOptional({
+    example: 'uuid-string',
+    description: 'Hardware fingerprint device identifier',
+  })
+  @IsString()
+  @IsOptional()
+  deviceId?: string;
 }

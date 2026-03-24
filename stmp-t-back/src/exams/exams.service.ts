@@ -335,15 +335,30 @@ export class ExamsService {
   }
 
   // Get exam for student to take (hides correct answers)
-  async getExamForStudent(id: string): Promise<ExamDocument> {
+  async getExamForStudent(id: string): Promise<any> {
     const exam = await this.examModel
       .findById(id)
       .populate('course', 'name')
-      .select('-questions.correctAnswer')
+      .lean()
       .exec();
+      
     if (!exam) {
       throw new NotFoundException('Exam not found');
     }
+
+    // Determine multi-select and remove correctAnswer before sending to student
+    exam.questions = exam.questions.map((q: any) => {
+      const isMultiSelect =
+        q.correctAnswer &&
+        q.correctAnswer.replace(/[^A-Za-z]/g, '').length > 1;
+
+      const { correctAnswer, ...rest } = q;
+      return {
+        ...rest,
+        isMultiSelect,
+      };
+    });
+
     return exam;
   }
 
@@ -391,12 +406,13 @@ export class ExamsService {
       .lean()
       .exec();
 
-    // 3. Total assigned students (unique across all exams)
-    const allAssignedIds = new Set<string>();
-    teacherExams.forEach((exam) => {
-      exam.assignedTo?.forEach((id) => allAssignedIds.add(id.toString()));
+    // 3. Total assigned students for the teacher (based on grade and term)
+    const totalStudents = await this.userModel.countDocuments({
+      role: UserRole.STUDENT,
+      teacher: teacherId,
+      ...(year ? { year } : {}),
+      ...(term ? { term } : {}),
     });
-    const totalStudents = allAssignedIds.size;
 
     // 4. Exam counts
     const activeExams = teacherExams.filter(
@@ -475,8 +491,13 @@ export class ExamsService {
             : '',
         };
       })
-      .sort((a, b) => b.participants - a.participants)
-      .slice(0, 6);
+      .sort((a: any, b: any) => {
+        if (a.status === 'Active' && b.status !== 'Active') return -1;
+        if (b.status === 'Active' && a.status !== 'Active') return 1;
+        const dateA = new Date(a.date).getTime();
+        const dateB = new Date(b.date).getTime();
+        return dateB - dateA;
+      });
 
     // 8. Performance distribution buckets
     const excellent = allResults.filter((r) => r.percentage >= 90).length;
@@ -546,7 +567,9 @@ export class ExamsService {
         const question = exam.questions[ans.questionIndex];
         if (!question) continue;
 
-        const tag = question.mainTag || question.preTag || 'Other';
+        const mainTag = question.mainTag || '—';
+        const subTag = question.subTag || '—';
+        const tag = subTag !== '—' ? `${mainTag} - ${subTag}` : mainTag;
         if (!tagErrors[tag]) tagErrors[tag] = { wrong: 0, total: 0 };
         tagErrors[tag].total++;
         if (!ans.isCorrect) tagErrors[tag].wrong++;
@@ -561,7 +584,7 @@ export class ExamsService {
       .map(([topic, data]) => ({
         topic,
         wrongPercentage: Math.round((data.wrong / data.total) * 100),
-        totalQuestions: data.total,
+        totalQuestions: data.wrong, // send the number of errors to the frontend
         severity:
           data.wrong / data.total >= 0.5
             ? 'high'
@@ -569,8 +592,8 @@ export class ExamsService {
               ? 'medium'
               : 'low',
       }))
-      .sort((a, b) => b.wrongPercentage - a.wrongPercentage)
-      .slice(0, 6);
+      .sort((a, b) => b.totalQuestions - a.totalQuestions)
+      .slice(0, 5);
 
     return {
       overview,

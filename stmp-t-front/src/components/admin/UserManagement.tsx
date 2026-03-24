@@ -146,11 +146,17 @@ export function UserManagement() {
           ...(formData.password ? { password: formData.password } : {}),
         };
         if (formData.role === "student") {
-          updateData.teacher = formData.teacher || null;
+          updateData.teacher = formData.teacher || undefined;
           updateData.year = formData.year;
           updateData.term = formData.term;
         } else if (formData.role === "teacher") {
-          updateData.workspaces = formData.workspaces;
+          updateData.workspaces = formData.workspaces.map((ws: any) => ({
+            year: Number(ws.year),
+            term: Number(ws.term)
+          }));
+          updateData.teacher = undefined;
+        } else if (formData.role === "admin") {
+          updateData.teacher = undefined;
         }
         await updateUser(editingUser._id, updateData);
       } else {
@@ -278,6 +284,8 @@ export function UserManagement() {
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                name="userSearch"
+                autoComplete="off"
                 placeholder="Search by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -442,15 +450,15 @@ export function UserManagement() {
               )}
               <div className="space-y-2">
                 <Label>Name</Label>
-                <Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Full name" />
+                <Input name="userName" autoComplete="off" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Full name" />
               </div>
               <div className="space-y-2">
                 <Label>Email</Label>
-                <Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="Email address" />
+                <Input type="email" name="userEmail" autoComplete="off" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} placeholder="Email address" />
               </div>
               <div className="space-y-2">
                 <Label>Password {editingUser && "(leave blank to keep current)"}</Label>
-                <Input type="password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} placeholder={editingUser ? "New password" : "Password (min 6 chars)"} />
+                <Input type="password" name="userPassword" autoComplete="new-password" value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} placeholder={editingUser ? "New password" : "Password (min 6 chars)"} />
               </div>
               <div className="space-y-2">
                 <Label>Role</Label>

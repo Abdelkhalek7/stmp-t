@@ -312,10 +312,13 @@ export function ExamResultView() {
 
                   <CardContent className="pt-4 space-y-3">
                     {options.map((option) => {
-                      const isUserAnswer =
-                        studentAnswer?.selectedAnswer.toLowerCase() === option.id;
-                      const isCorrectOption =
-                        question.correctAnswer.toLowerCase() === option.id;
+                      const normalizeAns = (ans: string) =>
+                        (ans || "").replace(/[^a-zA-Z]/g, "").toLowerCase();
+
+                      const isUserAnswer = studentAnswer
+                        ? normalizeAns(studentAnswer.selectedAnswer).includes(option.id)
+                        : false;
+                      const isCorrectOption = normalizeAns(question.correctAnswer).includes(option.id);
 
                       let bgColor = "bg-muted/10";
                       let borderColor = "border-border/50";

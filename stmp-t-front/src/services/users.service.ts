@@ -45,6 +45,12 @@ export const usersService = {
     return response.data;
   },
 
+  // Get top students
+  async getTopStudents(): Promise<(User & { avgScore: number; examCount: number })[]> {
+    const response = await api.get<(User & { avgScore: number; examCount: number })[]>("/users/top-students");
+    return response.data;
+  },
+
   // Create user
   async create(data: CreateUserDto): Promise<User> {
     const response = await api.post<User>("/users", data);

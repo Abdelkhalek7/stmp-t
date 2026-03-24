@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MinLength, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class LoginDto {
@@ -17,6 +17,15 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   password: string;
+
+  @ApiProperty({
+    example: 'uuid-string',
+    description: 'Hardware fingerprint device identifier',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  deviceId?: string;
 }
 
 export class RegisterDto {
@@ -44,4 +53,13 @@ export class RegisterDto {
   @IsString()
   @MinLength(6)
   password: string;
+
+  @ApiProperty({
+    example: 'uuid-string',
+    description: 'Hardware fingerprint device identifier',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  deviceId?: string;
 }

@@ -9,6 +9,7 @@ import { CoursesModule } from './courses/courses.module';
 import { ExamsModule } from './exams/exams.module';
 import { ExamResultsModule } from './exam-results/exam-results.module';
 import { QuestionsModule } from './questions/questions.module';
+import { SettingsModule } from './settings/settings.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { QuestionsModule } from './questions/questions.module';
     ExamsModule,
     ExamResultsModule,
     QuestionsModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

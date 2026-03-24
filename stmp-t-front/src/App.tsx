@@ -2,7 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { StudentDashboard } from "./components/StudentDashboard";
 import { TeacherDashboard } from "./components/teacher";
 import { AdminDashboard } from "./components/admin";
-import { Login } from "./components/Login";
+import { StudentLogin } from "./components/StudentLogin";
+import { StudentRegister } from "./components/StudentRegister";
 import { ExamTakingScreen } from "./components/ExamTakingScreen";
 import { ExamResultView } from "./components/ExamResultView";
 import { ThemeProvider } from "./components/theme-provider";
@@ -13,7 +14,8 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<StudentLogin />} />
+      <Route path="/register" element={<StudentRegister />} />
 
       {/* Admin Routes */}
       <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,15 @@ import {
   CheckCircle2,
   XCircle,
   Download,
+  Search,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  HelpCircle,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
   XAxis,
   YAxis,
@@ -31,7 +39,7 @@ import {
   PieChart,
   Pie,
 } from "recharts";
-import { examResultsService } from "@/services";
+import { examResultsService, examsService } from "@/services";
 import type { User, ExamResult, Exam } from "@/types";
 import { useNavigate } from "react-router-dom";
 
@@ -44,17 +52,27 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
   const navigate = useNavigate();
   const reportRef = useRef<HTMLDivElement>(null);
   const [results, setResults] = useState<ExamResult[]>([]);
+  const [assignedExams, setAssignedExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc" | "none">("none");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
   useEffect(() => {
-    const fetchResults = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
         setError(null);
-        const data = await examResultsService.getByStudent(student._id);
-        setResults(data);
+        const [resultsData, assignedData] = await Promise.all([
+          examResultsService.getByStudent(student._id),
+          examsService.getAssignedExamsForStudent(student._id),
+        ]);
+        setResults(resultsData);
+        setAssignedExams(assignedData);
       } catch (err: any) {
         setError(
           err?.response?.data?.message ||
@@ -65,8 +83,55 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
         setLoading(false);
       }
     };
-    fetchResults();
+    fetchData();
   }, [student._id]);
+
+  const toggleSort = () => {
+    if (sortOrder === "none") setSortOrder("desc");
+    else if (sortOrder === "desc") setSortOrder("asc");
+    else setSortOrder("none");
+    setCurrentPage(1);
+  };
+
+  // Combine assigned exams and results
+  const historyItems = useMemo(() => {
+    const itemsMap = new Map();
+
+    // First process all results (exams the student actually submitted/took)
+    results.forEach((result) => {
+      const exam = result.exam as any as Exam;
+      itemsMap.set(exam._id.toString(), {
+        exam,
+        result,
+        sortDate: new Date(result.submittedAt || result.updatedAt).getTime(),
+      });
+    });
+
+    // Then add assigned exams that don't have results yet
+    assignedExams.forEach((exam) => {
+      if (!itemsMap.has(exam._id.toString())) {
+        itemsMap.set(exam._id.toString(), {
+          exam,
+          result: null,
+          sortDate: new Date(exam.publishedAt || exam.createdAt).getTime(),
+        });
+      }
+    });
+
+    return Array.from(itemsMap.values()) as { exam: Exam; result: ExamResult | null; sortDate: number }[];
+  }, [assignedExams, results]);
+
+  const filteredAndSortedHistory = historyItems
+    .filter((item) => item.exam.title.toLowerCase().includes(searchTerm.toLowerCase()))
+    .sort((a, b) => {
+      if (sortOrder === "none") return 0;
+      return sortOrder === "asc" ? a.sortDate - b.sortDate : b.sortDate - a.sortDate;
+    });
+
+  const totalItems = filteredAndSortedHistory.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedHistory = filteredAndSortedHistory.slice(startIndex, startIndex + itemsPerPage);
 
   // Compute stats
   const totalExams = results.length;
@@ -162,7 +227,7 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
         <Button
           variant="outline"
           onClick={handleExportPdf}
-          disabled={exporting || loading || results.length === 0}
+          disabled={exporting || loading}
           className="gap-2"
         >
           {exporting ? (
@@ -518,10 +583,43 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
         )}
 
         {/* Exam History */}
-        <h3 className="text-xl font-bold mt-8 mb-4 flex items-center gap-2">
-          <FileText className="h-5 w-5 text-primary" />
-          Exam History
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mt-8 mb-4 gap-4">
+          <h3 className="text-xl font-bold flex items-center gap-2">
+            <FileText className="h-5 w-5 text-primary" />
+            Exam History
+          </h3>
+          
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-64">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search exams..."
+                className="pl-8 bg-muted/50 border-border/50"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              className="bg-muted/50 border-border/50 shrink-0"
+              onClick={toggleSort}
+              title="Sort by Date"
+            >
+              {sortOrder === "none" ? (
+                <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+              ) : sortOrder === "desc" ? (
+                <ArrowDown className="h-4 w-4 text-primary" />
+              ) : (
+                <ArrowUp className="h-4 w-4 text-primary" />
+              )}
+            </Button>
+          </div>
+        </div>
 
         {loading ? (
           <div className="flex items-center justify-center h-48 bg-muted/10 rounded-xl border">
@@ -532,36 +630,40 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
-        ) : results.length === 0 ? (
+        ) : filteredAndSortedHistory.length === 0 ? (
           <Card className="border-0 shadow-md bg-muted/20">
             <CardContent className="p-12 text-center">
               <FileText className="h-12 w-12 mx-auto text-muted-foreground opacity-50 mb-4" />
               <p className="text-muted-foreground">
-                This student hasn't completed any exams yet.
+                {searchTerm ? "No exams match your search." : "No exams assigned to this student yet."}
               </p>
             </CardContent>
           </Card>
         ) : (
           <div className="space-y-4">
-            {results.map((result) => {
-              const exam = result.exam as any as Exam;
-              const isPassing = result.percentage >= 60;
+            {paginatedHistory.map(({ exam, result, sortDate }: { exam: Exam; result: ExamResult | null; sortDate: number }) => {
+              const isTaken = !!result;
+              const isPassing = isTaken && result.percentage >= 60;
 
               return (
                 <Card
-                  key={result._id}
-                  className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => navigate(`/teacher/result/${result._id}`)}
+                  key={exam._id}
+                  className={`overflow-hidden transition-all ${isTaken ? "hover:shadow-md cursor-pointer border-border/50" : "bg-muted/10 border-dashed"}`}
+                  onClick={() => isTaken && navigate(`/teacher/result/${result._id}`)}
                 >
-                  <div className="flex flex-col sm:flex-row items-center p-4 md:p-5 gap-4">
+                  <div className={`flex flex-col sm:flex-row items-center p-4 md:p-5 gap-4 ${!isTaken ? "opacity-75" : ""}`}>
                     <div
                       className={`shrink-0 h-10 w-10 md:h-12 md:w-12 rounded-full flex items-center justify-center ${
-                        isPassing
-                          ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
-                          : "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
+                        !isTaken
+                          ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                          : isPassing
+                            ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
+                            : "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
                       }`}
                     >
-                      {isPassing ? (
+                      {!isTaken ? (
+                        <HelpCircle className="h-5 w-5 md:h-6 md:w-6" />
+                      ) : isPassing ? (
                         <CheckCircle2 className="h-5 w-5 md:h-6 md:w-6" />
                       ) : (
                         <XCircle className="h-5 w-5 md:h-6 md:w-6" />
@@ -569,17 +671,22 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
                     </div>
 
                     <div className="flex-1 min-w-0 text-center sm:text-left">
-                      <h4 className="font-semibold text-base md:text-lg truncate">
-                        {exam?.title || "Unknown Exam"}
-                      </h4>
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <h4 className="font-semibold text-base md:text-lg truncate">
+                          {exam.title || "Unknown Exam"}
+                        </h4>
+                        {!isTaken && (
+                          <Badge variant="outline" className="text-xs font-normal border-amber-200 bg-amber-50 text-amber-700 dark:bg-amber-900/10 dark:text-amber-400 dark:border-amber-800">
+                            Not Taken
+                          </Badge>
+                        )}
+                      </div>
                       <div className="flex items-center justify-center sm:justify-start gap-3 mt-1 text-xs md:text-sm text-muted-foreground flex-wrap">
                         <span className="flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5" />
-                          {new Date(
-                            result.submittedAt || result.updatedAt,
-                          ).toLocaleDateString()}
+                          {new Date(sortDate).toLocaleDateString()}
                         </span>
-                        {exam?.category && (
+                        {exam.category && (
                           <>
                             <span className="hidden sm:inline">&bull;</span>
                             <span className="capitalize">{exam.category}</span>
@@ -589,23 +696,76 @@ export function StudentProfile({ student, onBack }: StudentProfileProps) {
                     </div>
 
                     <div className="shrink-0 text-center sm:text-right w-32 border-t sm:border-t-0 sm:border-l pt-3 sm:pt-0 sm:pl-4 mt-2 sm:mt-0">
-                      <p
-                        className={`text-xl md:text-2xl font-bold ${
-                          isPassing
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-600 dark:text-red-400"
-                        }`}
-                      >
-                        {result.percentage}%
-                      </p>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        {result.score} / {result.totalPoints} pts
-                      </p>
+                      {isTaken ? (
+                        <>
+                          <p
+                            className={`text-xl md:text-2xl font-bold ${
+                              isPassing
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-red-600 dark:text-red-400"
+                            }`}
+                          >
+                            {result.percentage}%
+                          </p>
+                          <p className="text-xs font-medium text-muted-foreground">
+                            {result.score} / {result.totalPoints} pts
+                          </p>
+                        </>
+                      ) : (
+                        <div className="flex flex-col h-full justify-center">
+                          <p className="text-lg font-bold text-muted-foreground">--</p>
+                          <p className="text-xs font-medium text-muted-foreground">— / — pts</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </Card>
               );
             })}
+            
+            {/* Pagination Controls */}
+            {totalItems > 0 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-border/50">
+                <p className="text-sm text-muted-foreground font-medium">
+                  Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, totalItems)} of {totalItems} exams
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  {Array.from({ length: totalPages }).map((_, i) => (
+                    <Button
+                      key={i}
+                      variant={currentPage === i + 1 ? "default" : "outline"}
+                      size="sm"
+                      className={`h-8 w-8 p-0 font-medium ${
+                        currentPage === i + 1 
+                          ? "bg-[#0f2c41] hover:bg-[#0f2c41]/90 text-white shadow-sm" 
+                          : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm text-slate-600 dark:text-slate-300"
+                      }`}
+                      onClick={() => setCurrentPage(i + 1)}
+                    >
+                      {i + 1}
+                    </Button>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

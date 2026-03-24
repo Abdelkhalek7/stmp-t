@@ -1,10 +1,36 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import fpPromise from "@fingerprintjs/fingerprintjs";
+import { Loader2, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function StudentLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const { login, loading, error } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Generate hardware fingerprint
+    let deviceId = undefined;
+    try {
+      const fp = await fpPromise.load();
+      const result = await fp.get();
+      deviceId = result.visitorId;
+    } catch (err) {
+      console.error("Failed to generate fingerprint", err);
+    }
+
+    const success = await login(email, password, deviceId);
+    if (success) {
+      navigate("/");
+    }
+  };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 p-4">
@@ -43,7 +69,13 @@ export function StudentLogin() {
           </div>
 
           {/* Form */}
-          <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {error && (
+              <Alert variant="destructive" className="rounded-2xl border-destructive/20 bg-destructive/5">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs">{error}</AlertDescription>
+              </Alert>
+            )}
             {/* Email Input */}
             <div className="space-y-2">
               <label
@@ -75,6 +107,8 @@ export function StudentLogin() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@university.edu"
                   className="w-full pl-12 pr-4 py-4 text-base rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:ring-indigo-400/50 dark:focus:border-indigo-400 transition-all duration-200"
+                  disabled={loading}
+                  required
                 />
               </div>
             </div>
@@ -110,6 +144,8 @@ export function StudentLogin() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   className="w-full pl-12 pr-14 py-4 text-base rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:ring-indigo-400/50 dark:focus:border-indigo-400 transition-all duration-200"
+                  disabled={loading}
+                  required
                 />
                 <button
                   type="button"
@@ -168,9 +204,17 @@ export function StudentLogin() {
             {/* Login Button */}
             <Button
               type="submit"
+              disabled={loading}
               className="w-full py-6 text-base font-semibold rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
             >
-              Sign In
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                "Sign In"
+              )}
             </Button>
           </form>
 
@@ -189,6 +233,7 @@ export function StudentLogin() {
           {/* Register Link */}
           <button
             type="button"
+            onClick={() => navigate("/register")}
             className="w-full py-4 text-base font-medium rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-600 transition-all duration-200"
           >
             Create an account

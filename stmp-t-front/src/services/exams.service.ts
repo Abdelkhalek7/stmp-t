@@ -130,4 +130,10 @@ export const examsService = {
     const response = await api.get<Exam[]>("/exams/student/my-exams");
     return response.data;
   },
+
+  // Get assigned exams for a specific student (Teacher view)
+  async getAssignedExamsForStudent(studentId: string): Promise<Exam[]> {
+    const response = await api.get<Exam[]>(`/exams/student/${studentId}/assigned-exams`);
+    return response.data;
+  },
 };

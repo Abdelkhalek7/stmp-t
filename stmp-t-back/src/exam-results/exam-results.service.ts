@@ -134,10 +134,18 @@ export class ExamResultsService {
         };
       }
 
-      // Compare answers (case-insensitive)
+      // Normalize answers (case-insensitive, ignores commas/spaces, order-independent)
+      const normalizeAnswer = (ans: string) =>
+        (ans || '')
+          .replace(/[^a-zA-Z]/g, '')
+          .toLowerCase()
+          .split('')
+          .sort()
+          .join('');
+
       const isCorrect =
-        question.correctAnswer.toLowerCase().trim() ===
-        answer.selectedAnswer.toLowerCase().trim();
+        normalizeAnswer(question.correctAnswer) ===
+        normalizeAnswer(answer.selectedAnswer);
       const pointsEarned = isCorrect ? question.points : 0;
       score += pointsEarned;
 

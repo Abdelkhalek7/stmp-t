@@ -6,7 +6,7 @@ import type { User } from "@/types";
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string, deviceId?: string) => Promise<boolean>;
   logout: () => void;
   isAuthenticated: boolean;
   loading: boolean;
@@ -78,11 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string, deviceId?: string): Promise<boolean> => {
     try {
       setLoading(true);
       setError(null);
-      const response = await authService.login({ email, password });
+      const response = await authService.login({ email, password, deviceId });
       setAuthToken(response.access_token);
       setUser(response.user);
       saveUserToStorage(response.user);

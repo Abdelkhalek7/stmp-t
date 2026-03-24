@@ -1,4 +1,5 @@
 import { useState } from "react";
+import fpPromise from "@fingerprintjs/fingerprintjs";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import {
@@ -25,7 +26,18 @@ export function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(email, password);
+
+    // Generate hardware fingerprint
+    let deviceId = undefined;
+    try {
+      const fp = await fpPromise.load();
+      const result = await fp.get();
+      deviceId = result.visitorId;
+    } catch (err) {
+      console.error("Failed to generate fingerprint", err);
+    }
+
+    const success = await login(email, password, deviceId);
     if (success) {
       // The auth context updates the user state. Wait for next render to route properly,
       // or we can just redirect to root which will invoke the protected route logic.
